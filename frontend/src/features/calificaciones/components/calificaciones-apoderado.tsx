@@ -1,4 +1,10 @@
-import { AlertTriangle, CalendarDays, FileDown, Trophy } from 'lucide-react';
+import {
+  AlertTriangle,
+  CalendarDays,
+  FileDown,
+  Smile,
+  Trophy,
+} from 'lucide-react';
 import * as React from 'react';
 
 import { ContentLayout } from '@/components/layouts';
@@ -304,7 +310,7 @@ const ResumenPeriodo = ({
   );
   const pendientes = delPeriodo.filter((c) => c.nota?.pendiente).length;
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       <StatCard
         icon={<CalendarDays className="size-5" />}
         value={periodo.nombre}
@@ -330,9 +336,49 @@ const ResumenPeriodo = ({
             : 'Competencias en proceso o en inicio'
         }
       />
+      <StatCard
+        icon={<Smile className="size-5" />}
+        value={periodo.conducta ?? 'Por registrar'}
+        label={
+          periodo.conducta
+            ? `Conducta · ${SIGNIFICADO_NIVEL[periodo.conducta]} (la registra el tutor)`
+            : 'Conducta · el tutor aún no la registra'
+        }
+      />
     </div>
   );
 };
+
+/** HU-70: la nota de conducta que puso el tutor en cada periodo (vista del Coordinador). */
+export const ConductaPorPeriodo = ({ notas }: { notas: NotasApoderado }) => (
+  <Card>
+    <CardHeader>
+      <CardTitle>Conducta</CardTitle>
+      <p className="mt-1 text-body-4 text-content-quartiary">
+        La registra el tutor de la sección en cada periodo.
+      </p>
+    </CardHeader>
+    <CardContent>
+      <ul className="flex flex-wrap gap-3" aria-label="Conducta por periodo">
+        {notas.periodos.map((p) => (
+          <li
+            key={p.id}
+            className="flex items-center gap-2 rounded-lg border border-stroke-tertiary px-3 py-2"
+          >
+            <span className="text-body-4 text-content-tertiary">
+              {p.nombre}
+            </span>
+            {p.conducta ? (
+              <NotaNivel nivel={p.conducta} size="sm" />
+            ) : (
+              <span className="text-body-4 text-content-quartiary">—</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </CardContent>
+  </Card>
+);
 
 /**
  * Figma «Resultado final»: sin «Aprobado» (la situación final del año aún no se calcula, decisión del 18/11). Muestra

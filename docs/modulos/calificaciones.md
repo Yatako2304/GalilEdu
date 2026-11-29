@@ -1,8 +1,8 @@
 # Calificaciones
 
-- **HU:** HU-57, HU-59, HU-60 y HU-62 (Docente) · HU-63 (reporte del Coordinador) y HU-64 (reporte institucional del Personal administrativo y el Coordinador) · HU-69 (Apoderado)
-- **Estado:** ✅ HU-57, HU-59 y HU-62 terminadas y verificadas · 🚧 HU-60, HU-63, HU-64 y HU-69 con backend, frontend y pruebas; falta revisión del equipo y confirmar criterios con el PO
-- **Última actualización:** 2026-11-20
+- **HU:** HU-57, HU-59, HU-60 y HU-62 (Docente) · HU-63 (reporte del Coordinador) y HU-64 (reporte institucional del Personal administrativo y el Coordinador) · HU-69 (Apoderado) · HU-70 (conducta, Tutor)
+- **Estado:** ✅ HU-57, HU-59 y HU-62 terminadas y verificadas · 🚧 HU-60, HU-63, HU-64 y HU-69 con backend, frontend y pruebas; falta revisión del equipo y confirmar criterios con el PO · 🚧 HU-70: la nota de conducta del tutor con backend, frontend y pruebas; falta revisarla contra Figma `476:12624`
+- **Última actualización:** 2026-11-29
 
 ## Alcance
 
@@ -31,6 +31,7 @@ En **Calificar alumnos**, el docente selecciona únicamente el **Ítem de evalua
 | HU-60 | Modificación de una calificación | 🚧 | El docente cambia una nota ya registrada con un motivo obligatorio (10 a 500 caracteres), también después de la fecha límite mientras el año esté ACTIVO y el periodo haya empezado. Cada cambio queda en un historial (antes, después, motivo, quién, cuándo). El registro en lote sigue cerrado fuera del plazo. |
 | HU-63 | Reporte de notas por curso y grado | 🚧 | Coordinador. Por competencia del grado: una columna por sección y otra del grado completo, con el promedio, su nivel y el % de estudiantes con A o AD. Todos los cursos (nota oficial) o un curso (su aporte); un periodo o la nota final. PDF. **Ver estudiantes** abre el detalle de una sección: la nota oficial de cada competencia por estudiante (del periodo o la final, con «Pendiente» donde falten registros), o **Todo el año** (por competencia, el nivel de cada periodo y la nota final, como un registro consolidado), y su libreta en PDF. **Ítems** abre las notas del estudiante con los ítems que calificó cada docente por periodo (la misma vista del apoderado). Solo lectura y solo el Coordinador; ver la [decisión del 20/11](../decisiones/2026-11-20-alex-sanchezz-coordinador-ve-items.md). |
 | HU-64 | Reporte institucional de notas | 🚧 | Personal administrativo (lo dice la HU) y Coordinador; el Administrador ya no lo tiene ([decisión del 20/11](../decisiones/2026-11-20-alex-sanchezz-hu64-personal-administrativo.md)). Como un reporte de logros: el porcentaje (y la cantidad) de calificaciones de competencia en cada nivel (AD, A, B, C) y «A o AD», con una barra de distribución, por grado (con sus secciones debajo), por área y todo el colegio. Lo que no se cuenta va en avisos aparte. PDF. Ver la [decisión del 20/11](../decisiones/2026-11-20-alex-sanchezz-reporte-institucional.md). |
+| HU-70 | Nota de conducta por periodo (Tutor) | 🚧 | El tutor o cotutor de una sección del año activo pone a cada estudiante MATRICULADO una nota de conducta por periodo, **siempre en letras AD, A, B o C** (aunque la escala del año sea vigesimal). El lote solo registra notas que faltan, desde el inicio del periodo hasta su fecha límite de notas; después, o para cambiar una nota guardada, se usa **Modificar** con motivo (10 a 500) y queda en el historial, igual que la HU-60. No entra en la nota de ninguna competencia ni en HU-63 y HU-64. El apoderado la ve en el resumen del periodo, el Coordinador en las notas del estudiante y ambos en la libreta PDF. Ver la [decisión del 29/11](../decisiones/2026-11-29-alex-sanchezz-nota-conducta-tutor.md). |
 | HU-69 | Consulta de notas por el apoderado | 🚧 | Solo sus hijos matriculados. Por periodo: cursos con su docente, lo que aportan a cada competencia y sus ítems; la nota oficial de cada competencia por periodo y final; con el año terminado, el resultado final por niveles de logro. Descarga la libreta en PDF. |
 
 ## Pantallas (Figma)
@@ -44,6 +45,7 @@ En **Calificar alumnos**, el docente selecciona únicamente el **Ítem de evalua
 | Reporte por curso y grado (HU-63) | Coordinador › «Competencias reporte» `349:11639` (fragmento) | `/app/coordinador/calificaciones`, pestaña **Por curso y grado** |
 | Reporte institucional (HU-64) | — (sin frame) | Pestaña **Institucional** del Coordinador y `/app/administrativo/calificaciones` (menú **Académico y operaciones › Calificaciones** del Personal administrativo) |
 | Consulta del apoderado (HU-69) | Apoderado › `467:7656` y «Resultado final» `1105:2091` | `/app/apoderado/calificaciones` |
+| Conducta de la sección (HU-70) | — (sin revisar: el placeholder de Tutor › Calificaciones apunta a `476:12624`) | `/app/tutor/conducta` (menú **Conducta** del Tutor). Sigue la pantalla de asistencia: pestañas de periodo, barra de avance y una tabla con un selector AD · A · B · C por estudiante; **Modificar** o **Registrar** abre un modal como el de la HU-60 |
 
 **Figma frente a las decisiones registradas (HU-63 y HU-69).** Figma muestra «% aprobados», una letra por curso, «Situación final: Aprobado» y «Cursos aprobados 5 de 5». Por la [nota oficial por competencia](../decisiones/2026-11-16-alex-sanchezz-nota-oficial-competencia.md) y el [nivel de logro sin aprobado](../decisiones/2026-11-18-alex-sanchezz-nivel-de-logro-sin-aprobado.md), se implementó así (lo eligió alex-sanchezz el 19/11): «% con A o AD» en lugar de «% aprobados»; la letra del curso es un resumen **referencial** de sus ítems y la nota oficial se muestra por competencia; el resultado final cuenta las competencias por nivel de logro, sin «Aprobado». Las tarjetas «Promedio del periodo» y «Cursos en proceso» pasan a «Competencias con logro esperado o destacado» y «Por reforzar». Véase la [decisión de las HU-60, 63, 64 y 69](../decisiones/2026-11-19-alex-sanchezz-modificacion-reportes-apoderado.md).
 
@@ -58,7 +60,7 @@ La pantalla conserva los filtros separados de año, curso, grado, sección y ár
 ## Base de datos
 
 - **Esquema:** `academico`
-- **Migraciones:** `V11__calificaciones_docente.sql`, `V15__calificaciones_peso_solo_ponderado.sql`, `V22__historial_calificaciones.sql` y `V23__no_evaluado_y_registro_tardio.sql`
+- **Migraciones:** `V11__calificaciones_docente.sql`, `V15__calificaciones_peso_solo_ponderado.sql`, `V22__historial_calificaciones.sql`, `V23__no_evaluado_y_registro_tardio.sql` y `V27__nota_conducta.sql`
 
 | Tabla | Para qué | Reglas destacadas |
 | --- | --- | --- |
@@ -66,6 +68,8 @@ La pantalla conserva los filtros separados de año, curso, grado, sección y ár
 | `academico.item_competencia` | Competencias y peso del ítem. | La competencia debe pertenecer a `academico.plan_competencia`. V15 permite peso `NULL` para reglas sin ponderación; los porcentajes no nulos conservan el rango mayor que 0 y menor o igual que 100. El servicio exige peso de 0,01 a 100 únicamente para promedio ponderado. |
 | `academico.calificacion_item` | Nota de un estudiante para un ítem. | Una por matrícula e ítem; exactamente un valor numérico o cualitativo; la matrícula debe pertenecer a la sección del ítem. |
 | `academico.evidencia_calificacion` | Archivo de evidencia de la nota. | Una por calificación; MIME permitido y tamaño entre 1 byte y 10 MB. |
+| `academico.nota_conducta` | Nota de conducta de una matrícula en un periodo (HU-70). | Una por matrícula y periodo; nivel AD, A, B o C; claves compuestas `(matricula_id, anio_escolar_id)` y `(periodo_id, anio_escolar_id)` garantizan el mismo año (V27 agrega `uq_matricula_id_anio` a `matricula.matricula`). |
+| `academico.modificacion_conducta` | Historial de la nota de conducta (HU-70). | `nivel_anterior` vacío = se registró fuera de plazo; motivo no vacío; el nivel nuevo siempre distinto del anterior. Solo se agregan filas. |
 | `academico.modificacion_calificacion` | Historial de cambios de una nota (HU-60). | Por ítem y matrícula (sobrevive si la nota se borra). Valor anterior vacío = se registró fuera de plazo; valor nuevo vacío = la nota se quitó; `no_evaluado_anterior` y `no_evaluado_nuevo` marcan los cambios desde y hacia «No evaluado» (V23); motivo no vacío. Solo se agregan filas. |
 
 V11 agrega restricciones `UNIQUE` compuestas a `academico.plan_curso`, `configuracion.seccion`, `configuracion.periodo_academico` y `matricula.matricula`. Se usan como destinos de claves foráneas y no cambian los datos existentes.
@@ -173,6 +177,17 @@ Reportes y apoderado (prefijo `/api/calificaciones`):
 | GET | `/apoderado/estudiantes` | Apoderado | HU-69: hijos matriculados con sus años. |
 | GET | `/apoderado/estudiantes/{id}/notas?anio=` y `/apoderado/estudiantes/{id}/libreta?anio=` | Apoderado | HU-69: notas del año (sin `anio`, el más reciente) y libreta en PDF. |
 
+Conducta del tutor (HU-70, prefijo `/api/conducta`, rol Tutor; el tutor y el cotutor tienen los mismos permisos):
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/secciones` | Secciones ACTIVAS del año ACTIVO que tutora el usuario (`{id, anio, grado, nombre, cargo, periodos}`); cada periodo trae `estado`, `abierto` (registro en lote) y `modificable` (ya empezó). |
+| GET · PUT | `/secciones/{seccionId}/periodos/{periodoId}` | La conducta del periodo: `{seccionId, periodo, registrados, total, estudiantes}`; cada estudiante trae `nivel`, `significado` y `modificaciones`. El PUT registra en lote `{notas: [{matriculaId, nivel}]}` solo en notas vacías; repetir la misma nota no cambia nada. 400 por nivel inválido, estudiante ajeno o repetido; 409 fuera del plazo o si una nota ya registrada cambia. |
+| PUT | `/secciones/{seccionId}/periodos/{periodoId}/estudiantes/{matriculaId}` | Modifica una nota o la registra fuera de plazo: `{nivel, motivo}`. Motivo de 10 a 500, salvo al registrar una nota nueva dentro del plazo. 400 si es igual a la actual; 409 si el periodo no empezó. |
+| GET | `/secciones/{seccionId}/periodos/{periodoId}/estudiantes/{matriculaId}/historial` | Historial de la nota, del cambio más reciente al más antiguo. |
+
+Cada periodo de la consulta del apoderado y de `/reportes/matriculas/{matriculaId}/notas` trae `conducta` (nivel o `null`). La libreta en PDF agrega al final la fila «Conducta (la registra el tutor)».
+
 Cada fila de `GET /items/{itemId}/calificaciones` trae `modificaciones`, `noEvaluado`, `motivoNoEvaluado` y `estado` (`PENDIENTE`, `CALIFICADO` o `NO_EVALUADO`); cada periodo de `GET /cursos` trae `modificacionHabilitada` (HU-60). El historial trae `noEvaluadoAnterior` y `noEvaluadoNuevo`. En HU-63 cada celda trae `pendientes`. En HU-64 cada distribución trae `calificaciones` (las completas, base de los porcentajes) y `porCompletar`; el reporte trae `sinCalcular` (grado y competencia) y todas las áreas, también las que aún no tienen calificaciones.
 
 Las columnas del consolidado múltiple incluyen `competenciaId`, `competencia` y `promedio` para agruparlas en pantalla. Sus claves combinan competencia e ítem y el promedio general usa `resultado_general`; el nivel de logro de cada resultado se devuelve con el sufijo `_estado` (por ejemplo, «A · Logro esperado»). En la nota de la competencia el campo se llama `logro`. En CSV, cada encabezado de ítem o promedio de competencia incluye el nombre de la competencia para distinguir los ítems compartidos. El backend rechaza competencias ajenas al plan e ítems ajenos a la selección. La selección múltiple no requirió tablas ni migraciones adicionales; V15 corresponde al cambio de pesos opcionales.
@@ -187,6 +202,7 @@ En las solicitudes de alta y edición, `competencias[].pesoPorcentaje` es obliga
 - HU-60: `ServicioCalificaciones.modificarCalificacion` e `historial`, `RepositorioCalificaciones` y `components/dialogo-modificar-calificacion.tsx` (abierto desde `calificar-alumnos.tsx`).
 - HU-63 y HU-64: `ServicioReportesNotas`, `RepositorioReportesNotas`, `dominio/ResumenNotas`, `ReporteNotasController`, `components/reportes-notas.tsx` y las rutas `coordinador/calificaciones.tsx` y `admin/calificaciones.tsx`. El PDF reutiliza `ArchivoReporteCalificaciones.pdfResumen`.
 - HU-69: `ServicioNotasApoderado`, `CalificacionApoderadoController`, `components/calificaciones-apoderado.tsx` y la ruta `apoderado/calificaciones.tsx`. La pastilla del nivel es `NotaNivel` (`components/ui/tag`).
+- HU-70: `ServicioConducta`, `RepositorioConducta`, `ConductaController`, `DtosConducta`; la conducta llega a la consulta y la libreta por `ServicioNotasApoderado`. Frontend: `api/conducta.ts`, `components/conducta-seccion.tsx`, `components/dialogo-modificar-conducta.tsx` y la ruta `tutor/conducta.tsx`. Pruebas: `ConductaIT` y `components/__tests__/conducta-seccion.test.tsx`.
 - Pruebas de las HU-60, 63, 64 y 69: `ModificacionCalificacionIT`, `ReportesYNotasApoderadoIT` (con `DatosNotasPrueba`), `dominio/ResumenNotasTests` y, en el frontend, `dialogo-modificar-calificacion.test.tsx`, `reportes-notas.test.tsx` y `calificaciones-apoderado.test.tsx`.
 - Pruebas: `backend/src/test/java/com/galiledu/academico/ServicioCalificacionesTests.java`, `ReporteCompetenciasTests.java`, `ArchivoReporteCalificacionesTests.java`, `CalificacionesIT.java` y `frontend/src/features/calificaciones/` (`components/__tests__/` y `api/__tests__/exportar-reporte.test.ts`). Las pruebas PDF verifican texto, escala cualitativa, ausencia de promedios, descarga y permisos, paginación por estudiantes y columnas; generan una muestra visual en `backend/target/reporte-pdf-demo.pdf` y su PNG.
 
@@ -216,6 +232,7 @@ Es idempotente: no cambia notas, ítems ni usuarios que ya existan. Para no carg
 
 - [ ] Confirmar con el PO los criterios de aceptación de las HU-60, 63, 64 y 69 (están en Notion; se implementaron según Figma y las decisiones registradas).
 - [ ] Los datos de prueba no tienen un apoderado con un hijo calificado: `ReportesYNotasApoderadoIT` vincula a Luis Paredes con Ana Lucía solo dentro de la prueba. Para ver HU-69 con notas en la app, hace falta ese vínculo en `R__datos_prueba.sql`.
+- [ ] HU-70: revisar la conducta contra Figma (`476:12624`) y confirmar con el PO la escala en letras y que el cotutor también califica. El resto de la HU-70 (lo que ve el tutor en **Calificaciones**) sigue como placeholder.
 - [ ] La situación final del año (promovido, recuperación, permanece) sigue fuera de alcance: requiere un cierre de año que aún no existe.
 
 ## Alumno retirado

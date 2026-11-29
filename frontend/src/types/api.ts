@@ -1979,6 +1979,8 @@ export type NotasApoderado = {
     fechaInicio: string;
     fechaFin: string;
     estado: EstadoPeriodoCalificacion;
+    /** HU-70: nivel de conducta que puso el tutor en el periodo; null si aún no lo registra. */
+    conducta: NivelLogro | null;
   }[];
   cursos: {
     planCursoId: string;
@@ -2317,4 +2319,57 @@ export type ReporteAsistencia = {
     tardanzas: number;
     tardanzasJustificadas: number;
   };
+};
+
+// Conducta · HU-70 (nota de conducta por periodo que pone el tutor o cotutor)
+export type PeriodoConducta = {
+  id: string;
+  numero: number;
+  nombre: string;
+  fechaInicio: string;
+  fechaFin: string;
+  fechaLimiteNotas: string;
+  estado: EstadoPeriodoCalificacion;
+  /** Se registran notas en lote: desde el inicio del periodo hasta su fecha límite de notas. */
+  abierto: boolean;
+  /** Una nota se cambia, o se registra fuera de plazo, con motivo: el periodo ya empezó. */
+  modificable: boolean;
+};
+
+export type SeccionConducta = {
+  id: string;
+  anio: number;
+  grado: string;
+  nombre: string;
+  cargo: 'TUTOR' | 'COTUTOR';
+  periodos: PeriodoConducta[];
+};
+
+export type FilaConducta = {
+  matriculaId: string;
+  estudianteId: string;
+  nombres: string;
+  apellidos: string;
+  documento: string;
+  nivel: NivelLogro | null;
+  significado: string | null;
+  /** Filas del historial: cambios con motivo y registros fuera de plazo. */
+  modificaciones: number;
+};
+
+export type ConductaDelPeriodo = {
+  seccionId: string;
+  periodo: PeriodoConducta;
+  registrados: number;
+  total: number;
+  estudiantes: FilaConducta[];
+};
+
+export type ModificacionConducta = {
+  /** null: se registró fuera de plazo. */
+  nivelAnterior: NivelLogro | null;
+  nivelNuevo: NivelLogro;
+  motivo: string;
+  modificadoPor: string;
+  modificadoEn: string;
 };

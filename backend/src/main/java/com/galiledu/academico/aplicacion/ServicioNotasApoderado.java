@@ -1,6 +1,7 @@
 package com.galiledu.academico.aplicacion;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -35,8 +36,10 @@ import com.galiledu.academico.dominio.CalculoNotas.Calificacion;
 import com.galiledu.academico.dominio.CalculoNotas.Nota;
 import com.galiledu.academico.dominio.CalculoNotas.Rango;
 import com.galiledu.academico.dominio.CalculoNotas.ResultadoCompetencia;
+import com.galiledu.academico.dominio.NivelLogro;
 import com.galiledu.academico.infraestructura.ArchivoReporteCalificaciones;
 import com.galiledu.academico.infraestructura.ArchivoReporteCalificaciones.TablaPdf;
+import com.galiledu.academico.infraestructura.RepositorioConducta;
 import com.galiledu.academico.infraestructura.RepositorioPesosPlan.PesoFila;
 import com.galiledu.academico.infraestructura.RepositorioReportesNotas;
 import com.galiledu.academico.infraestructura.RepositorioReportesNotas.DocenteCursoFila;
@@ -56,13 +59,19 @@ import com.galiledu.compartido.web.ExcepcionNegocio;
  */
 @Service
 public class ServicioNotasApoderado {
+	/** Identificador fijo de la fila de conducta de la libreta (no es una competencia). */
+	private static final UUID FILA_CONDUCTA = UUID.nameUUIDFromBytes("conducta".getBytes(StandardCharsets.UTF_8));
+
 	private final RepositorioReportesNotas repositorio;
 	private final ServicioNotasCompetencia notas;
+	private final RepositorioConducta conducta;
 	private final Clock reloj;
 
-	public ServicioNotasApoderado(RepositorioReportesNotas repositorio, ServicioNotasCompetencia notas, Clock reloj) {
+	public ServicioNotasApoderado(RepositorioReportesNotas repositorio, ServicioNotasCompetencia notas,
+			RepositorioConducta conducta, Clock reloj) {
 		this.repositorio = repositorio;
 		this.notas = notas;
+		this.conducta = conducta;
 		this.reloj = reloj;
 	}
 
@@ -161,6 +170,7 @@ public class ServicioNotasApoderado {
 							docentes.get(planCursoId), resumen, deCurso);
 				}).toList();
 
+		Map<UUID, String> conductaPorPeriodo = conducta.notasDeMatricula(matricula.matriculaId());
 		boolean cerrado = "CERRADO".equals(matricula.estadoAnio());
 		boolean finalizado = cerrado
 				|| (!periodos.isEmpty() && hoy.isAfter(periodos.get(periodos.size() - 1).fechaFin()));
@@ -168,7 +178,7 @@ public class ServicioNotasApoderado {
 				finalizado, matricula.grado(), matricula.seccion(), matricula.escala(), regla,
 				matricula.consolidacion(),
 				periodos.stream().map(p -> new PeriodoApoderado(p.id(), p.numero(), p.nombre(), p.fechaInicio(),
-						p.fechaFin(), estadoPeriodo(p, cerrado, hoy))).toList(),
+						p.fechaFin(), estadoPeriodo(p, cerrado, hoy), conductaPorPeriodo.get(p.id()))).toList(),
 				cursos, competencias);
 	}
 
@@ -207,7 +217,8 @@ public class ServicioNotasApoderado {
 					vigesimal));
 			valor(valores, "final", c.notaFinal(), vigesimal);
 			return new FilaReporte(c.competenciaId(), c.area() + " · " + c.competencia(), valores);
-		}).toList();
+		}).collect(Collectors.toCollection(ArrayList::new));
+		filas.add(filaConducta(datos));
 		String contexto = datos.estudiante() + " · " + datos.grado() + " · Sección " + datos.seccion()
 				+ " · Año escolar " + datos.anio() + (datos.finalizado() ? " · Finalizado" : " · En curso");
 		String parametros = ServicioReportesNotas.parametros(datos.escala(), datos.reglaNota())
@@ -217,6 +228,20 @@ public class ServicioNotasApoderado {
 				"Notas calculadas al generar la libreta. —: sin notas todavía.", "El grado no tiene competencias.",
 				"LIBRETA", List.of(new TablaPdf("Libreta de notas", contexto, parametros,
 						new ReporteCalificaciones("Nota de la competencia", "Libreta", columnas, filas))));
+	}
+
+	/** HU-70: la conducta va al final de la libreta, un nivel por periodo y sin nota final. */
+	private static FilaReporte filaConducta(NotasApoderado datos) {
+		Map<String, String> valores = new LinkedHashMap<>();
+		datos.periodos().forEach(p -> {
+			String clave = p.id().toString();
+			valores.put(clave, p.conducta() == null ? "—" : p.conducta());
+			valores.put(clave + "_estado",
+					p.conducta() == null ? "Por registrar" : NivelLogro.valueOf(p.conducta()).significado());
+		});
+		valores.put("final", "—");
+		valores.put("final_estado", "");
+		return new FilaReporte(FILA_CONDUCTA, "Conducta (la registra el tutor)", valores);
 	}
 
 	private static void valor(Map<String, String> valores, String clave, NotaResultado nota, boolean vigesimal) {

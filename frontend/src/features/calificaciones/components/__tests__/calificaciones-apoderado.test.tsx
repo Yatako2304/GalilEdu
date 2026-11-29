@@ -44,6 +44,8 @@ const periodos = [
   fechaInicio,
   fechaFin,
   estado,
+  // HU-70: el tutor ya puso la conducta del III Bimestre.
+  conducta: id === 'p3' ? 'A' : null,
 })) as NotasApoderado['periodos'];
 
 const notasAna = (finalizado = false): NotasApoderado => ({
@@ -161,6 +163,9 @@ test('muestra el periodo en curso con los cursos, sus ítems y la nota de cada c
   expect(screen.getByText('1 de 2')).toBeInTheDocument();
   expect(
     screen.getByText('Por reforzar: Resuelve problemas de forma'),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText('Conducta · Logro esperado (la registra el tutor)'),
   ).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /aritmética/i }));

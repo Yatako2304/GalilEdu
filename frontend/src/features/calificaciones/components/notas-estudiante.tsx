@@ -10,6 +10,7 @@ import { NotasApoderado } from '@/types/api';
 import { useNotasMatricula } from '../api/reportes';
 
 import {
+  ConductaPorPeriodo,
   CursosDelPeriodo,
   Leyenda,
   NotasPorCompetencia,
@@ -102,6 +103,7 @@ export const NotasEstudiante = ({
           <Leyenda vigesimal={notas.escala === 'VIGESIMAL'} />
           {periodo && <CursosDelPeriodo notas={notas} periodoId={periodo.id} />}
           <NotasPorCompetencia notas={notas} paraCoordinador />
+          <ConductaPorPeriodo notas={notas} />
         </>
       )}
     </div>
