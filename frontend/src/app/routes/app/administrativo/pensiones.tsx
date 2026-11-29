@@ -6,12 +6,14 @@ import { ContentLayout } from '@/components/layouts';
 import { Button } from '@/components/ui/button';
 import { paths } from '@/config/paths';
 import { DialogoRetiroAlumno } from '@/features/matricula/components/dialogo-retiro-alumno';
+import { DialogoCuotaMasiva } from '@/features/pagos/components/dialogo-cuota-masiva';
 import { EstadoCuenta } from '@/features/pagos/components/estado-cuenta';
 import { AlumnoEstadoCuenta } from '@/types/api';
 
 // Figma > Personal Administrativo > "P2 · Estado de cuenta — Todos los alumnos" (HU-37)
 const AdministrativoPensionesRoute = () => {
   const [retiro, setRetiro] = React.useState<AlumnoEstadoCuenta | null>(null);
+  const [cuotaMasiva, setCuotaMasiva] = React.useState(false);
   return (
     <ContentLayout
       title="Estado de cuenta"
@@ -25,13 +27,18 @@ const AdministrativoPensionesRoute = () => {
               Configuración
             </Link>
           </Button>
-          <Button variant="primary" disabled icon={<Plus className="size-4" />}>
+          <Button
+            variant="primary"
+            icon={<Plus className="size-4" />}
+            onClick={() => setCuotaMasiva(true)}
+          >
             Cuota adicional masiva
           </Button>
         </>
       }
     >
       <EstadoCuenta onRegistrarRetiro={setRetiro} />
+      <DialogoCuotaMasiva abierto={cuotaMasiva} onOpenChange={setCuotaMasiva} />
       {retiro && (
         <DialogoRetiroAlumno
           abierto

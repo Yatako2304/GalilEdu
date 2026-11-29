@@ -71,6 +71,52 @@ public class ConsultasPagos {
 				.optional();
 	}
 
+	/** Año escolar por su número, o el ACTIVO si {@code anio} es null. */
+	public Optional<AnioEscolarPagos> anioEscolar(Integer anio) {
+		return jdbc.sql("""
+				SELECT id, anio FROM configuracion.anio_escolar
+				WHERE (CAST(:anio AS INTEGER) IS NULL AND estado = 'ACTIVO') OR anio = :anio""")
+				.param("anio", anio, java.sql.Types.INTEGER)
+				.query((rs, i) -> new AnioEscolarPagos(rs.getObject(1, UUID.class), rs.getInt(2)))
+				.optional();
+	}
+
+	public record AnioEscolarPagos(UUID id, int anio) {
+	}
+
+	public record DestinatarioFila(UUID estudianteId, UUID compromisoId, String nombre, String numeroDocumento,
+			String gradoCodigo, String grado, UUID seccionId, String seccion) {
+	}
+
+	/**
+	 * «Cuota adicional masiva» (P2b): estudiantes ACTIVOS con compromiso VIGENTE en el año, con el grado y la sección
+	 * de su matrícula de ese año (para elegir a quién se cobra). Orden: grado, sección y nombre.
+	 */
+	public List<DestinatarioFila> destinatariosCuota(UUID anioEscolarId) {
+		return jdbc.sql("""
+				SELECT e.id, c.id, concat_ws(' ', p.nombres, p.apellido_paterno, p.apellido_materno) AS nombre,
+				       p.numero_documento, g.codigo, g.nombre, s.id, s.nombre
+				FROM pagos.compromiso_pago c
+				JOIN estudiantes.estudiante e ON e.id = c.estudiante_id
+				JOIN personas.persona p ON p.id = e.persona_id
+				LEFT JOIN LATERAL (
+				    SELECT m.seccion_id FROM matricula.matricula m
+				    WHERE m.id = c.matricula_id
+				       OR (c.matricula_id IS NULL AND m.estudiante_id = e.id AND m.anio_escolar_id = c.anio_escolar_id
+				           AND m.estado = 'MATRICULADO')
+				    ORDER BY (m.id = c.matricula_id) DESC NULLS LAST
+				    LIMIT 1) m ON TRUE
+				LEFT JOIN configuracion.seccion s ON s.id = m.seccion_id
+				LEFT JOIN configuracion.grado g ON g.codigo = s.grado_codigo
+				WHERE c.anio_escolar_id = ? AND c.estado = 'VIGENTE' AND NOT e.eliminado AND e.estado = 'ACTIVO'
+				ORDER BY g.orden NULLS LAST, s.nombre NULLS LAST, 3""")
+				.param(anioEscolarId)
+				.query((rs, i) -> new DestinatarioFila(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+						rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
+						rs.getObject(7, UUID.class), rs.getString(8)))
+				.list();
+	}
+
 	public record FilaEstadoCuenta(UUID compromisoId, UUID estudianteId, String estado, String nombre,
 			String numeroDocumento, String apoderado, String seccion, int antiguedad, BigDecimal total,
 			BigDecimal pagado, BigDecimal deudaVencida, int cuotasVencidas, Integer anio, boolean retirado) {
