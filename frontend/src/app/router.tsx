@@ -285,6 +285,10 @@ export const createAppRouter = (
               () => import('./routes/app/tutor/asistencia'),
             ],
             [
+              paths.app.tutor.conducta.path,
+              () => import('./routes/app/tutor/conducta'),
+            ],
+            [
               paths.app.tutor.asistenciaReporte.path,
               () => import('./routes/app/tutor/asistencia-reporte'),
             ],

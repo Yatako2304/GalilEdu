@@ -15,9 +15,9 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
 | [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 649 | 504 | 1153 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
-| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 329 | 135 | 464 |
+| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 347 | 139 | 486 |
 | [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 190 | 199 |
-| **Total** | **1712** | **1243** | **2955** |
+| **Total** | **1730** | **1247** | **2977** |
 
 Cómo correrlas:
 
@@ -3625,7 +3625,7 @@ cd frontend && npm test
 
 ## Académico (calificaciones, catálogo, ambientes)
 
-329 pruebas de backend y 135 de frontend.
+347 pruebas de backend y 139 de frontend.
 
 ### Backend
 
@@ -3746,6 +3746,29 @@ cd frontend && npm test
 - Descarga el consolidado como pdf con los mismos resultados
 - El pdf válida el rol y las competencias antes de generarse
 - La base impide calificar una matrícula de otra sección
+
+#### Conducta · integración (18)
+
+`backend/src/test/java/com/galiledu/academico/ConductaIT.java`
+
+- La tutora ve su sección con los periodos del año y su plazo
+- Sin registrar, todos los estudiantes salen sin nota
+- Registra en lote la conducta con niveles AD, A, B o C
+- El lote puede dejar estudiantes para después y repetir la misma nota no cambia nada
+- El lote no cambia una nota ya registrada
+- Solo acepta los niveles AD, A, B o C
+- Rechaza estudiantes de otra sección o repetidos
+- No se registra la conducta de un periodo que aún no empieza
+- Después de la fecha límite el lote está cerrado y se registra con motivo
+- Modificar una nota exige motivo y deja historial
+- Dentro del plazo, registrar una nota desde «Modificar» no pide motivo
+- Con el año cerrado ya no se modifica
+- Al día siguiente de la fecha límite el lote se cierra
+- Nadie ve la conducta de una sección que no tutora y otros roles no entran
+- El Coordinador ve la conducta de cada periodo en las notas del estudiante y en su libreta
+- La BD solo guarda niveles AD, A, B o C
+- La BD exige que la matrícula sea del año de la nota
+- La BD exige que el periodo sea del año de la nota
 
 #### Consultas ambientes · integración (18)
 
@@ -4120,6 +4143,15 @@ cd frontend && npm test
 `frontend/src/features/calificaciones/components/__tests__/calificar-alumnos.test.tsx`
 
 - una nota guardada queda bloqueada en la tabla y el lote solo envía las nuevas
+
+#### Conducta sección (4)
+
+`frontend/src/features/calificaciones/components/__tests__/conducta-seccion.test.tsx`
+
+- registra en lote la conducta del periodo en curso
+- modificar una nota guardada pide el motivo y muestra el historial
+- después de la fecha límite solo se registra con motivo desde la fila
+- sin sección a cargo lo dice
 
 #### Diálogo modificar calificación (5)
 

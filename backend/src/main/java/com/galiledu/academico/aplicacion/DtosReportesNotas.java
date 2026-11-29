@@ -112,9 +112,12 @@ public final class DtosReportesNotas {
 	public record HijoCalificaciones(UUID estudianteId, String estudiante, List<MatriculaHijo> matriculas) {
 	}
 
-	/** estado: PLANIFICADO, EN_CURSO o CERRADO, calculado con las fechas y el estado del año. */
+	/**
+	 * estado: PLANIFICADO, EN_CURSO o CERRADO, calculado con las fechas y el estado del año. conducta: el nivel AD, A,
+	 * B o C que puso el tutor en el periodo (HU-70), o null si aún no lo registra.
+	 */
 	public record PeriodoApoderado(UUID id, int numero, String nombre, LocalDate fechaInicio, LocalDate fechaFin,
-			String estado) {
+			String estado, String conducta) {
 	}
 
 	/** Un ítem calificado o pendiente. nota: "15.5", "A" o "—"; nivel: AD, A, B, C o null. */
