@@ -62,16 +62,4 @@ class CuotaTests {
 				null);
 		assertThat(q.recargo(VENCE.plusDays(60), GRACIA, TASA, TOPE)).isEqualByComparingTo("0");
 	}
-
-	@DisplayName("Una cuota extraordinaria guarda su motivo y no genera mora")
-	@Test
-	void unaCuotaExtraordinariaGuardaSuMotivoYNoGeneraMora() {
-		Cuota q = Cuota.extraordinaria(null, "Paseo a Paracas", new BigDecimal("150.00"), VENCE,
-				"Excursión de fin de bimestre", BigDecimal.ZERO, null, null, null);
-		assertThat(q.getConceptoCodigo()).isEqualTo(Cuota.CONCEPTO_EXTRAORDINARIA);
-		assertThat(q.getMotivo()).isEqualTo("Excursión de fin de bimestre");
-		assertThat(q.getNumero()).isNull();
-		assertThat(q.estaVencida(VENCE.plusDays(60), GRACIA)).isFalse();
-		assertThat(q.recargo(VENCE.plusDays(60), GRACIA, TASA, TOPE)).isEqualByComparingTo("0");
-	}
 }

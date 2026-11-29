@@ -969,52 +969,6 @@ export type PagoCajaRegistrado = {
   total: number;
 };
 
-/** Cuotas extraordinarias (fila 31 del plan de pruebas): paseos, excursiones y otras actividades. */
-export type SolicitudCuotaEspecial = {
-  detalle: string;
-  monto: number;
-  fechaVencimiento: string;
-  motivo: string;
-};
-
-export type SolicitudCuotaMasiva = SolicitudCuotaEspecial & {
-  anio: number | null;
-  estudianteIds: string[];
-};
-
-export type CuotaExtraordinariaCreada = {
-  cuotaId: string;
-  compromisoId: string;
-  nombre: string;
-  montoBase: number;
-  montoDescuento: number;
-  montoFinal: number;
-  fechaVencimiento: string;
-};
-
-export type LoteCuotaCreado = {
-  loteId: string;
-  anio: number;
-  cuotas: number;
-  total: number;
-};
-
-export type DestinatarioCuota = {
-  estudianteId: string;
-  compromisoId: string;
-  nombre: string;
-  numeroDocumento: string;
-  gradoCodigo: string | null;
-  grado: string | null;
-  seccionId: string | null;
-  seccion: string | null;
-};
-
-export type DestinatariosCuota = {
-  anio: number;
-  alumnos: DestinatarioCuota[];
-};
-
 export type HijoConDeuda = {
   estudianteId: string;
   codigo: string;

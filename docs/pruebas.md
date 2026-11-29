@@ -11,13 +11,13 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Estudiantes (inscripción, edición, estado)](#estudiantes-inscripción-edición-estado) | 47 | 78 | 125 |
 | [Usuarios y acceso (login, Google, contraseñas, carga masiva)](#usuarios-y-acceso-login-google-contraseñas-carga-masiva) | 110 | 49 | 159 |
 | [Matrícula](#matrícula) | 113 | 60 | 173 |
-| [Pagos y descuentos](#pagos-y-descuentos) | 103 | 53 | 156 |
+| [Pagos y descuentos](#pagos-y-descuentos) | 93 | 48 | 141 |
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
 | [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 649 | 504 | 1153 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
 | [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 347 | 139 | 486 |
 | [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 190 | 199 |
-| **Total** | **1740** | **1252** | **2992** |
+| **Total** | **1730** | **1247** | **2977** |
 
 Cómo correrlas:
 
@@ -804,7 +804,7 @@ cd frontend && npm test
 
 ## Pagos y descuentos
 
-103 pruebas de backend y 53 de frontend.
+93 pruebas de backend y 48 de frontend.
 
 ### Backend
 
@@ -840,20 +840,6 @@ cd frontend && npm test
 - El estado de cuenta ordena por año del compromiso y nombre, y deja al final a los que no tienen
 - La morosidad muestra la pensión vencida con su recargo separado
 - Morosidad de un compromiso inexistente devuelve404
-
-#### Cuota extraordinaria · integración (9)
-
-`backend/src/test/java/com/galiledu/pagos/CuotaExtraordinariaIT.java`
-
-- Agrega una cuota especial al compromiso vigente del alumno
-- No acepta un vencimiento anterior a hoy
-- Rechaza un monto en cero o sin motivo
-- No agrega cuotas a un compromiso anulado ni a uno inexistente
-- Lista como destinatarios solo a los alumnos con compromiso vigente del año
-- La cuota masiva crea un lote con una cuota por alumno elegido
-- La cuota masiva no se cobra a un alumno sin compromiso vigente
-- La cuota masiva pide al menos un alumno
-- Solo el personal administrativo registra cuotas extraordinarias
 
 #### Cuota ingreso · integración (4)
 
@@ -954,7 +940,7 @@ cd frontend && npm test
 - No se pueden pagar cuotas ajenas ni inexistentes
 - La orden de otro usuario no se ve
 
-#### Cuota · unitaria (6)
+#### Cuota · unitaria (5)
 
 `backend/src/test/java/com/galiledu/pagos/dominio/CuotaTests.java`
 
@@ -963,7 +949,6 @@ cd frontend && npm test
 - Nunca pasa del tope
 - Se calcula sobre el capital con descuento
 - Una cuota que no es pensión no genera mora
-- Una cuota extraordinaria guarda su motivo y no genera mora
 
 #### Archivo constancia pago · unitaria (3)
 
@@ -1016,16 +1001,6 @@ cd frontend && npm test
 - al marcar una pensión marca las anteriores y registra el pago en efectivo con su recargo
 - pide una cuota y el número de operación cuando no es en efectivo
 - una cuota con un pago en línea en proceso no se puede marcar
-
-#### Dialogos cuota extraordinaria (5)
-
-`frontend/src/features/pagos/components/__tests__/dialogos-cuota-extraordinaria.test.tsx`
-
-- la cuota especial se agrega al compromiso con su detalle, monto, vencimiento y motivo
-- la cuota especial pide todos los campos y no acepta un vencimiento pasado
-- elige a quién se cobra por grado, por sección o alumno por alumno
-- la cuota masiva se cobra a todo el grado elegido y muestra el total
-- la cuota masiva pide al menos un alumno y permite buscarlos por nombre
 
 #### Estado cuenta (3)
 
