@@ -11,7 +11,6 @@ import {
 } from '@/features/pagos/api/compromisos';
 import { CronogramaCuotas } from '@/features/pagos/components/cronograma-cuotas';
 import { DialogoAplicarDescuento } from '@/features/pagos/components/dialogo-aplicar-descuento';
-import { DialogoCuotaEspecial } from '@/features/pagos/components/dialogo-cuota-especial';
 import { DialogoRegistrarPago } from '@/features/pagos/components/dialogo-registrar-pago';
 
 // Figma > Personal Administrativo > "P8 · Compromiso 2026 — Cronograma de cuotas" (HU-37)
@@ -21,7 +20,6 @@ const CompromisoPagoRoute = () => {
   const [elegido, setElegido] = React.useState<string>();
   const [dialogoDescuento, setDialogoDescuento] = React.useState(false);
   const [dialogoPago, setDialogoPago] = React.useState(false);
-  const [dialogoCuota, setDialogoCuota] = React.useState(false);
   const compromisoId = elegido ?? compromisos.data?.[0]?.id;
   const compromiso = useCompromiso(compromisoId);
   const e = compromiso.data?.estudiante;
@@ -49,9 +47,8 @@ const CompromisoPagoRoute = () => {
           />
           <Button
             variant="secondary"
-            disabled={!compromisoId || compromiso.data?.estado !== 'VIGENTE'}
+            disabled
             icon={<CirclePlus className="size-4" />}
-            onClick={() => setDialogoCuota(true)}
           >
             Cuota especial
           </Button>
@@ -89,14 +86,6 @@ const CompromisoPagoRoute = () => {
           abierto={dialogoDescuento}
           onOpenChange={setDialogoDescuento}
           compromisoId={compromisoId}
-        />
-      )}
-      {compromisoId && (
-        <DialogoCuotaEspecial
-          abierto={dialogoCuota}
-          onOpenChange={setDialogoCuota}
-          compromisoId={compromisoId}
-          estudiante={e?.nombre}
         />
       )}
       {compromisoId && (
