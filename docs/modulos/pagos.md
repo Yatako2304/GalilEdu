@@ -92,6 +92,16 @@ El apoderado paga en el colegio y el Personal administrativo lo registra con el 
 - **Sin migración:** el pago usa `pagos.pago` tal como está. Se reconoce porque no tiene orden y sí `registrado_por`; el medio y la operación van como texto en `referencia` ("Transferencia · 00123456") y la observación del personal en `observacion` (el pago queda CONFIRMADO).
 - Emite la misma constancia correlativa y publica `PagoRegistrado`, así que pagar la matrícula en caja también matricula (HU-31). La pestaña «Pagos» muestra el medio ("En línea" o el de caja).
 
+## Cuotas extraordinarias (fila 31 del plan de pruebas)
+
+Paseos, excursiones y otras actividades que no son pensión. Las registra el Personal administrativo de dos formas; no hay HU ni modal en Figma (solo los botones de P2 y P8). Ver la [decisión](../decisiones/2026-11-29-yatako-cuotas-extraordinarias.md).
+
+- **«Cuota especial» (P8):** agrega una cuota al compromiso del alumno que se está viendo. Solo si el compromiso está VIGENTE.
+- **«Cuota adicional masiva» (P2b):** la misma cuota para **todo un grado**, **una sección** o **alumnos elegidos** (con buscador). Solo aparecen y se cobran los alumnos ACTIVOS con compromiso VIGENTE del año escolar activo. Se crea un `pagos.lote_cuota` y cada cuota guarda su `lote_id`.
+- **Campos:** detalle (es el nombre de la cuota, hasta 80 caracteres), monto (> 0, dos decimales), fecha de vencimiento (hoy o después) y motivo (obligatorio, hasta 500).
+- **Reglas:** concepto `EXTRAORDINARIA`; **no genera mora** (RF-91) y se paga en cualquier orden, en línea (HU-41) o en caja. Si el alumno tiene un descuento activo que cubre el concepto EXTRAORDINARIA, se guarda rebajada como las demás cuotas (hoy ningún descuento del catálogo lo cubre).
+- **Sin migración:** `lote_cuota` y `cuota.lote_id` ya existían desde V5.
+
 ## HU-42 · Constancia de pago
 
 Ver la [decisión](../decisiones/2026-11-19-yatako-constancia-de-pago-pdf.md). Código: `ArchivoConstanciaPago` (PDF con PDFBox, mismo estilo que el reporte de notas), `ConsultasPagos.constancia` y `detalleConstancia`, `ServicioDeudaApoderado.constancia` y `constanciaPdf`, y `GET /pagos/apoderado/pagos/{id}/constancia`. Frontend: `descargarConstancia` (`api/pensiones-apoderado.ts`) y la columna de descarga de `TablaPagos`.
@@ -163,4 +173,5 @@ Pruebas: `ArchivoConstanciaPagoTests` (contenido, pago observado y paginación),
 - [x] HU-42: PDF de la constancia y su descarga desde el historial del apoderado (RF-107 y RF-108).
 - [ ] Generar el PDF del estado de cuenta (RF-98).
 - [x] Pago en caja (fila 29 del plan de pruebas): «Registrar pago» en P8, sin migración.
+- [x] Cuotas extraordinarias (fila 31 del plan de pruebas): «Cuota especial» en P8 y «Cuota adicional masiva» en P2, sin migración.
 - [ ] Pago en caja: anular un pago mal registrado y pagos parciales (no se hicieron).
