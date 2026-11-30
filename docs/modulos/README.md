@@ -16,4 +16,6 @@ Hay un archivo por módulo, creado desde [`_plantilla.md`](_plantilla.md). Quien
 | Académico (calificaciones) | [calificaciones.md](calificaciones.md) | HU-57, 59, 62 · (HU-60, 63, 64, 69, 70) | 3 | ✅ HU-57, HU-59 y HU-62 terminadas y verificadas |
 | Asistencia | — | HU-65, 67, 68 | 3 | ⏳ |
 
+**Pantallas de inicio por rol** (`00 · Home — …` de Figma): no son de un solo módulo. Cada ruta `app/routes/app/<rol>/inicio.tsx` junta las tarjetas que cada módulo expone; qué muestra cada una y qué datos faltan está en [2026-11-29-yatako-inicios-por-rol](../decisiones/2026-11-29-yatako-inicios-por-rol.md).
+
 Las HU y su iteración vienen del plan de iteraciones de Notion. Cuando crees la ficha de tu módulo, enlázala aquí.

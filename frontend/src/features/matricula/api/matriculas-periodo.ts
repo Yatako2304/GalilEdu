@@ -37,6 +37,7 @@ export const usePeriodoMatriculas = (periodoId: string) =>
     queryKey: ['matricula', 'periodo', periodoId],
     queryFn: (): Promise<PeriodoMatriculas> =>
       api.get(`/matricula/periodos/${periodoId}`),
+    enabled: !!periodoId,
   });
 
 // GET /matricula/periodos/{id}/matriculas?texto=&grado=&estado=&orden=&direccion=&page=&size=
@@ -57,6 +58,7 @@ export const useMatriculasDelPeriodo = (
       });
     },
     placeholderData: keepPreviousData,
+    enabled: !!periodoId,
   });
 
 // GET /matricula/periodos/{id}/estudiantes?texto= · buscador de "Nueva matrícula"
