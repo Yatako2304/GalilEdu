@@ -16,8 +16,8 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 649 | 504 | 1153 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
 | [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 347 | 139 | 486 |
-| [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 190 | 199 |
-| **Total** | **1740** | **1252** | **2992** |
+| [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 213 | 222 |
+| **Total** | **1740** | **1275** | **3015** |
 
 Cómo correrlas:
 
@@ -4371,7 +4371,7 @@ cd frontend && npm test
 
 ## Base común (rutas, componentes, utilidades)
 
-9 pruebas de backend y 190 de frontend.
+9 pruebas de backend y 213 de frontend.
 
 ### Backend
 
@@ -4448,6 +4448,12 @@ cd frontend && npm test
 - un Docente que abre la ruta del Coordinador es llevado a su inicio y no ve la pantalla
 - un Apoderado tampoco entra
 
+#### Inicio (admin) (1)
+
+`frontend/src/app/routes/app/admin/__tests__/inicio.test.tsx`
+
+- muestra los indicadores, los usuarios por rol y las cuentas inactivas
+
 #### Ambientes (6)
 
 `frontend/src/app/routes/app/administrativo/__tests__/ambientes.test.tsx`
@@ -4473,6 +4479,16 @@ cd frontend && npm test
 `frontend/src/app/routes/app/administrativo/__tests__/anio-escolar.test.tsx`
 
 - muestra el encabezado de CI-01 con el botón "Nuevo año escolar" y la tabla de años
+
+#### Inicio (administrativo) (5)
+
+`frontend/src/app/routes/app/administrativo/__tests__/inicio.test.tsx`
+
+- muestra los indicadores de matrícula y pensiones del inicio
+- lista las matrículas en proceso sin las que ya terminaron
+- ordena las cuotas vencidas por deuda y omite a los alumnos al día
+- resume el año escolar activo con sus ambientes y su avance
+- sin año activo no pide el año en curso ni muestra su tarjeta
 
 #### Matrícula (2)
 
@@ -4506,6 +4522,39 @@ cd frontend && npm test
 
 - ver: el título es el nombre del periodo, con el subtítulo de Figma y su camino de vuelta
 - editar: el título lleva el nombre del periodo y la miga vuelve a "Ver"
+
+#### Inicio (apoderado) (4)
+
+`frontend/src/app/routes/app/apoderado/__tests__/inicio.test.tsx`
+
+- avisa de las cuotas vencidas y lista las cuotas por pagar del primer hijo
+- muestra las notas del año en curso, no las de la matrícula del año siguiente
+- al elegir otro hijo cambia sus datos y deja de avisar si no debe
+- los accesos rápidos incluyen Familia
+
+#### Inicio (coordinador) (3)
+
+`frontend/src/app/routes/app/coordinador/__tests__/inicio.test.tsx`
+
+- avisa del área con poco logro esperado usando el último periodo con notas
+- muestra la jornada de la estructura de secundaria y las reservas
+- los accesos rápidos llevan solo a pantallas del coordinador
+
+#### Inicio (docente) (3)
+
+`frontend/src/app/routes/app/docente/__tests__/inicio.test.tsx`
+
+- muestra las clases de hoy en orden de hora
+- resume el periodo en curso y los ítems de calificación
+- no muestra la asistencia propia del docente, que aún no tiene backend
+
+#### Inicio (tutor) (3)
+
+`frontend/src/app/routes/app/tutor/__tests__/inicio.test.tsx`
+
+- avisa que falta registrar la asistencia de hoy
+- muestra los primeros cuatro estudiantes de la sección con su marca
+- con la asistencia registrada no avisa y la marca como registrada
 
 #### Content layout (4)
 
@@ -4615,6 +4664,15 @@ cd frontend && npm test
 `frontend/src/components/ui/__tests__/notificaciones-sobre-modal.test.tsx`
 
 - la capa de avisos queda por encima de la de los modales
+
+#### Paneles inicio (4)
+
+`frontend/src/components/ui/__tests__/paneles-inicio.test.tsx`
+
+- el panel de resumen muestra sus filas y el botón al pie
+- el panel de resumen sin filas muestra el texto de vacío
+- los accesos rápidos enlazan a cada módulo
+- el selector de estudiante muestra al elegido y avisa al cambiar
 
 #### Schedule block claves (1)
 
