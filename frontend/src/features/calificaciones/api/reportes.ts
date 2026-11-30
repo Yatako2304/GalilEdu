@@ -1,4 +1,4 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api-client';
 import {
@@ -80,6 +80,43 @@ export const descargarReporteInstitucional = async (
 };
 
 // Detalle de una sección (solo el Coordinador): nota oficial de cada competencia por estudiante y su libreta.
+/** Algún área del reporte ya tiene porcentaje de logro (hay calificaciones). */
+const tieneNotas = (reporte?: ReporteInstitucional) =>
+  !!reporte?.areas.some((a) => a.distribucion.porcentajeLogro !== null);
+
+/**
+ * Inicio del coordinador: el reporte institucional más reciente con calificaciones. Pide la nota final y la de cada
+ * periodo del año (son pocos: 3 o 4) y devuelve la nota final si ya tiene notas; si no, el último periodo que las
+ * tenga. Sin notas en ninguno, la nota final (vacía).
+ */
+export const useUltimoReporteInstitucional = (anio?: AnioReporte) => {
+  const consultas = useQueries({
+    queries: anio
+      ? [undefined, ...anio.periodos.map((p) => p.id)].map((periodoId) =>
+          queryOptions({
+            queryKey: [
+              'reportes-notas',
+              'institucional',
+              { anioEscolarId: anio.id, ...(periodoId ? { periodoId } : {}) },
+            ],
+            queryFn: (): Promise<ReporteInstitucional> =>
+              api.get(`${reportes}/institucional`, {
+                params: sinVacios({ anioEscolarId: anio.id, periodoId }),
+              }),
+          }),
+        )
+      : [],
+  });
+  const [final, ...porPeriodo] = consultas.map((c) => c.data);
+  const reporte = tieneNotas(final)
+    ? final
+    : ([...porPeriodo].reverse().find(tieneNotas) ?? final);
+  return {
+    reporte,
+    cargando: consultas.some((c) => c.isLoading),
+  };
+};
+
 export const useNotasSeccion = (seccionId: string | null) =>
   useQuery(
     queryOptions({

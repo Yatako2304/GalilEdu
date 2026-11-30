@@ -34,7 +34,7 @@ import {
   usePeriodoMatriculas,
 } from '../api/matriculas-periodo';
 
-const ESTADOS: Partial<
+export const ESTADOS_MATRICULA: Partial<
   Record<
     EstadoMatricula,
     { etiqueta: string; color: 'info' | 'warning' | 'success' }
@@ -58,7 +58,7 @@ const OPCIONES_GRADO = [
 
 const OPCIONES_ESTADO = [
   { label: 'Estado: Todos', value: '' },
-  ...Object.entries(ESTADOS).map(([value, e]) => ({
+  ...Object.entries(ESTADOS_MATRICULA).map(([value, e]) => ({
     label: e.etiqueta,
     value,
   })),
@@ -286,7 +286,7 @@ export const MatriculasPeriodo = ({ periodoId }: { periodoId: string }) => {
               field: 'estado',
               sortable: true,
               Cell: ({ entry }) => {
-                const e = ESTADOS[entry.estado];
+                const e = ESTADOS_MATRICULA[entry.estado];
                 return (
                   <SelectableTag
                     readOnly

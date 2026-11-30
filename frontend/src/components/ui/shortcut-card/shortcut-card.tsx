@@ -53,3 +53,28 @@ export const ShortcutCard = ({
     />
   </Link>
 );
+
+export type ShortcutSectionProps = {
+  items: ShortcutCardProps[];
+  className?: string;
+};
+
+// Figma > inicios de cada rol > "Accesos rápidos": título y grilla de Shortcut Cards (4 por fila en escritorio).
+export const ShortcutSection = ({ items, className }: ShortcutSectionProps) => (
+  <section
+    className={cn('flex flex-col gap-3', className)}
+    aria-labelledby="accesos-rapidos"
+  >
+    <h2
+      id="accesos-rapidos"
+      className="text-h6 font-semibold text-content-primary"
+    >
+      Accesos rápidos
+    </h2>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {items.map((item) => (
+        <ShortcutCard key={item.title} {...item} />
+      ))}
+    </div>
+  </section>
+);

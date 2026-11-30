@@ -38,7 +38,7 @@ Inicio de sesión de todos los roles y gestión de cuentas por el Administrador.
 | Contraseña actualizada | Autenticación › "Iniciar Sesión" con el modal «Contraseña actualizada correctamente» | modal en `/auth/login` |
 | Botón «Iniciar sesión con Google» (HU-3) | Autenticación › "Iniciar sesión" (debajo de «o») | `/auth/login`, solo con Google activado |
 | Configuración de acceso (HU-2) · *no está en Figma* | — | `/app/admin/configuracion-acceso` |
-| Inicio del administrador | Administrador › "00 · Home — Administrador" | `/app/admin` |
+| Inicio del administrador | Administrador › "00 · Home — Administrador" (1044:5400). Usa `StatCard`, `SummaryPanel` y `ShortcutSection`; sin el acceso «Carga masiva» (HU-8 oculta) | `/app/admin` |
 | Lista de usuarios | Administrador › "Admin / Usuarios \| HU-6 \| HU-7 \| HU-8 - grilla" | `/app/admin/usuarios` |
 | Nuevo / editar usuario, confirmaciones, "Usuario registrado" | Administrador › modales "Nuevo Usuario", "Editar usuario"… | modales en `/app/admin/usuarios` |
 | Carga masiva (3 pasos) · *oculta* | Administrador › modales "Carga masiva de usuarios" | sin acceso desde la interfaz (antes `/app/admin/usuarios?carga=1`) |
