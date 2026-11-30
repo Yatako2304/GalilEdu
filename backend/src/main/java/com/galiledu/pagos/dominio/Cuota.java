@@ -27,6 +27,8 @@ public class Cuota {
 	public static final String CONCEPTO_PENSION = "PENSION";
 	public static final String CONCEPTO_MATRICULA = "MATRICULA";
 	public static final String CONCEPTO_CUOTA_INGRESO = "CUOTA_INGRESO";
+	/** Paseos, excursiones y otras actividades (RF-91: no genera mora). */
+	public static final String CONCEPTO_EXTRAORDINARIA = "EXTRAORDINARIA";
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
@@ -63,6 +65,9 @@ public class Cuota {
 	@Column(name = "descuento_aplicado_id")
 	private UUID descuentoAplicadoId;
 	private String motivo;
+	/** Lote de la «Cuota adicional masiva» (P2b); null si se agregó a un solo compromiso. */
+	@Column(name = "lote_id")
+	private UUID loteId;
 	@Column(name = "creado_por")
 	private UUID creadoPor;
 
@@ -114,6 +119,21 @@ public class Cuota {
 			BigDecimal descuento, UUID descuentoAplicadoId, UUID creadoPor) {
 		Cuota q = matricula(compromiso, nombre, monto, vencimiento, descuento, descuentoAplicadoId, creadoPor);
 		q.conceptoCodigo = CONCEPTO_CUOTA_INGRESO;
+		return q;
+	}
+
+	/**
+	 * Fila 31 del plan de pruebas: cuota extraordinaria PENDIENTE (paseo, excursión, actividad) agregada a un
+	 * compromiso, sola («Cuota especial», P8) o dentro de un lote («Cuota adicional masiva», P2b). Guarda el motivo y,
+	 * si un descuento activo cubre EXTRAORDINARIA, la rebaja como las demás cuotas.
+	 */
+	public static Cuota extraordinaria(CompromisoPago compromiso, String nombre, BigDecimal monto,
+			LocalDate vencimiento, String motivo, BigDecimal descuento, UUID descuentoAplicadoId, UUID loteId,
+			UUID creadoPor) {
+		Cuota q = matricula(compromiso, nombre, monto, vencimiento, descuento, descuentoAplicadoId, creadoPor);
+		q.conceptoCodigo = CONCEPTO_EXTRAORDINARIA;
+		q.motivo = motivo;
+		q.loteId = loteId;
 		return q;
 	}
 
@@ -296,6 +316,14 @@ public class Cuota {
 
 	public LocalDate getFechaPago() {
 		return fechaPago;
+	}
+
+	public String getMotivo() {
+		return motivo;
+	}
+
+	public UUID getLoteId() {
+		return loteId;
 	}
 
 	public UUID getDescuentoAplicadoId() {
