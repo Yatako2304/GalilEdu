@@ -132,7 +132,7 @@ export const RecuperarContrasena = ({
           <form onSubmit={enviarCorreo} className="space-y-6" noValidate>
             <Input
               type="email"
-              label="Correo institucional"
+              label="Correo electrónico"
               autoComplete="email"
               value={correo}
               onChange={(e) => {

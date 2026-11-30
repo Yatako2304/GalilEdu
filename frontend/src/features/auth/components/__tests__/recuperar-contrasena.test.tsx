@@ -24,7 +24,7 @@ const escribirCodigo = async (codigo: string) => {
 
 const llegarAlCodigo = async () => {
   await userEvent.type(
-    screen.getByLabelText('Correo institucional'),
+    screen.getByLabelText('Correo electrónico'),
     'selene@galiledu.edu.pe',
   );
   await userEvent.click(screen.getByRole('button', { name: 'Enviar código' }));
@@ -98,7 +98,7 @@ test('un correo sin cuenta muestra el mensaje de Figma debajo del campo', async 
   });
 
   await userEvent.type(
-    screen.getByLabelText('Correo institucional'),
+    screen.getByLabelText('Correo electrónico'),
     'correo@galiledu.edu.pe',
   );
   await userEvent.click(screen.getByRole('button', { name: 'Enviar código' }));
@@ -121,7 +121,7 @@ test('un correo mal escrito no se envía', async () => {
     user: null,
   });
 
-  await userEvent.type(screen.getByLabelText('Correo institucional'), 'abc');
+  await userEvent.type(screen.getByLabelText('Correo electrónico'), 'abc');
   await userEvent.click(screen.getByRole('button', { name: 'Enviar código' }));
 
   expect(
