@@ -336,7 +336,8 @@ export const InscripcionWizard = ({
 
   /**
    * Paso 3: el correo de cada familiar nuevo no puede estar asignado a otra persona del sistema ni repetirse entre
-   * ellos (el correo es único). Los ya registrados (vinculados por documento) conservan el suyo.
+   * ellos (el correo es único). Los ya registrados (vinculados por documento) conservan el suyo: al inscribir, por
+   * ejemplo a un segundo hijo, solo se vinculan y su correo no se revisa (es el suyo).
    */
   const familiaresPorVerificar = (v: InscripcionForm) => {
     // Al editar, el correo que ya tenía un familiar registrado es suyo: solo se consulta si cambió.
@@ -353,8 +354,9 @@ export const InscripcionWizard = ({
         !v[clave].fallecido &&
         (v[clave].persona.correo ?? '').trim() !== '' &&
         (!v[clave].personaId ||
-          correoGuardado.get(v[clave].personaId!) !==
-            (v[clave].persona.correo ?? '').trim().toLowerCase()),
+          (!!original &&
+            correoGuardado.get(v[clave].personaId!) !==
+              (v[clave].persona.correo ?? '').trim().toLowerCase())),
     );
   };
 

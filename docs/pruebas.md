@@ -8,7 +8,7 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 
 | Funcionalidad | Backend | Frontend | Total |
 |---|---:|---:|---:|
-| [Estudiantes (inscripción, edición, estado)](#estudiantes-inscripción-edición-estado) | 47 | 78 | 125 |
+| [Estudiantes (inscripción, edición, estado)](#estudiantes-inscripción-edición-estado) | 47 | 79 | 126 |
 | [Usuarios y acceso (login, Google, contraseñas, carga masiva)](#usuarios-y-acceso-login-google-contraseñas-carga-masiva) | 110 | 49 | 159 |
 | [Matrícula](#matrícula) | 113 | 60 | 173 |
 | [Pagos y descuentos](#pagos-y-descuentos) | 103 | 53 | 156 |
@@ -17,7 +17,7 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
 | [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 347 | 139 | 486 |
 | [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 213 | 222 |
-| **Total** | **1740** | **1275** | **3015** |
+| **Total** | **1740** | **1276** | **3016** |
 
 Cómo correrlas:
 
@@ -30,7 +30,7 @@ cd frontend && npm test
 
 ## Estudiantes (inscripción, edición, estado)
 
-47 pruebas de backend y 78 de frontend.
+47 pruebas de backend y 79 de frontend.
 
 ### Backend
 
@@ -207,11 +207,12 @@ cd frontend && npm test
 - la madre fallecida se registra con sus datos, pero no recoge al estudiante, no es responsable ni tiene usuario
 - el padre y la madre (aunque esté fallecida) deben ser mayores de edad: el aviso sale al salir de la fecha
 
-#### Inscripción wizard (10)
+#### Inscripción wizard (11)
 
 `frontend/src/features/estudiantes/components/inscripcion/__tests__/inscripcion-wizard.test.tsx`
 
 - paso 3: sin botón "Buscar", busca al salir del N.° de documento y solo si está completo
+- al inscribir a un segundo hijo, el padre ya registrado no choca con su propio correo
 - un documento libre deja pasar al paso 2
 - un estudiante activo no deja pasar y el aviso sale en el N.° de documento
 - al salir del N.° de documento ya avisa que existe, sin pulsar "Siguiente"

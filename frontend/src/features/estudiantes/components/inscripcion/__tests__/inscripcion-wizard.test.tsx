@@ -75,9 +75,8 @@ const siguiente = () =>
     screen.getByRole('button', { name: 'Siguiente: Ficha médica' }),
   );
 
-test('paso 3: sin botón "Buscar", busca al salir del N.° de documento y solo si está completo', async () => {
-  respuesta({ estado: 'LIBRE', permitido: true, mensaje: null });
-  const consultados: string[] = [];
+/** El padre ya está registrado (por ejemplo, por un hermano): la búsqueda por documento lo encuentra. */
+const padreRegistrado = (consultados: string[] = []) =>
   server.use(
     http.get(`${env.API_URL}/estudiantes/personas`, ({ request }) => {
       consultados.push(new URL(request.url).searchParams.get('documento')!);
@@ -91,11 +90,14 @@ test('paso 3: sin botón "Buscar", busca al salir del N.° de documento y solo s
           numeroDocumento: '70000003',
           apellidoPaterno: 'Paredes',
           nombres: 'Luis',
+          correo: 'luis.paredes@gmail.com',
         },
       });
     }),
   );
-  const { container } = await renderWizard();
+
+/** Llena los pasos 1 y 2 y llega al paso 3 (Padres y apoderado). */
+const irAlPaso3 = async (container: HTMLElement) => {
   await llenarPaso1(container);
   await siguiente();
   await screen.findByText('Ficha médica del estudiante');
@@ -115,19 +117,26 @@ test('paso 3: sin botón "Buscar", busca al salir del N.° de documento y solo s
     screen.getByRole('button', { name: 'Siguiente: Padres y apoderado' }),
   );
   await screen.findByText('Registra al menos al padre o a la madre');
-  expect(
-    screen.queryByRole('button', { name: /Buscar/ }),
-  ).not.toBeInTheDocument();
-
   fireEvent.change(
     container.querySelector(
       '[name="padre.persona.tipoDocumento"]',
     ) as HTMLSelectElement,
     { target: { value: 'DNI' } },
   );
-  const documento = container.querySelector(
+  return container.querySelector(
     '[name="padre.persona.numeroDocumento"]',
   ) as HTMLInputElement;
+};
+
+test('paso 3: sin botón "Buscar", busca al salir del N.° de documento y solo si está completo', async () => {
+  respuesta({ estado: 'LIBRE', permitido: true, mensaje: null });
+  const consultados: string[] = [];
+  padreRegistrado(consultados);
+  const { container } = await renderWizard();
+  const documento = await irAlPaso3(container);
+  expect(
+    screen.queryByRole('button', { name: /Buscar/ }),
+  ).not.toBeInTheDocument();
   // Incompleto: al salir no se consulta.
   fireEvent.change(documento, { target: { value: '7000' } });
   fireEvent.blur(documento);
@@ -137,6 +146,47 @@ test('paso 3: sin botón "Buscar", busca al salir del N.° de documento y solo s
 
   expect(await screen.findByText('Ya registrado')).toBeInTheDocument();
   expect(consultados).toEqual(['70000003']);
+});
+
+test('al inscribir a un segundo hijo, el padre ya registrado no choca con su propio correo', async () => {
+  respuesta({ estado: 'LIBRE', permitido: true, mensaje: null });
+  padreRegistrado();
+  // El correo del padre ya está en el sistema (es el suyo): si se consultara, saldría ocupado.
+  const correosConsultados: string[] = [];
+  server.use(
+    http.get(`${env.API_URL}/estudiantes/correos`, ({ request }) => {
+      correosConsultados.push(new URL(request.url).searchParams.get('correo')!);
+      return HttpResponse.json({ disponible: false });
+    }),
+  );
+  const { container } = await renderWizard();
+  const documento = await irAlPaso3(container);
+  fireEvent.change(documento, { target: { value: '70000003' } });
+  fireEvent.blur(documento);
+  await screen.findByText('Ya registrado');
+  // La madre no registra: así el paso solo depende del padre vinculado.
+  fireEvent.click(
+    container.querySelector('[name="madre.noRegistra"]') as HTMLInputElement,
+  );
+  await waitFor(() =>
+    expect(container.querySelector('[name="madre.motivo"]')).not.toBeNull(),
+  );
+  fireEvent.change(
+    container.querySelector('[name="madre.motivo"]') as HTMLSelectElement,
+    { target: { value: 'No se conoce' } },
+  );
+
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Siguiente: Contactos y salida' }),
+  );
+
+  expect(
+    await screen.findByRole('button', { name: 'Siguiente: Responsable' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText('El correo ya está registrado en el sistema'),
+  ).not.toBeInTheDocument();
+  expect(correosConsultados).toEqual([]);
 });
 
 test('un documento libre deja pasar al paso 2', async () => {
