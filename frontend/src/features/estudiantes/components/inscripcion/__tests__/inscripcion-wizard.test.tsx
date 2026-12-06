@@ -189,6 +189,55 @@ test('al inscribir a un segundo hijo, el padre ya registrado no choca con su pro
   expect(correosConsultados).toEqual([]);
 });
 
+test('propone el año del periodo de matrícula abierto y avisa si se elige otro', async () => {
+  server.use(
+    http.get(`${env.API_URL}/configuracion/periodos-matricula`, () =>
+      HttpResponse.json({
+        data: [
+          {
+            id: 'p-abierto',
+            nombre: `Matrícula ${anio}`,
+            anioEscolarId: 'a',
+            anio: Number(anio),
+            inicio: '2026-09-15T13:00:00Z',
+            cierre: '2027-02-03T04:59:00Z',
+            matriculas: 0,
+            estado: 'ABIERTO',
+            vigente: true,
+          },
+        ],
+        meta: { page: 1, size: 8, total: 1, totalPages: 1 },
+      }),
+    ),
+  );
+  const { container } = await renderWizard();
+  const anioAcademico = container.querySelector(
+    '[name="estudiante.anioAcademico"]',
+  ) as HTMLSelectElement;
+
+  await waitFor(() => expect(anioAcademico).toHaveValue(anio));
+  expect(
+    screen.queryByText(/El periodo de matrícula abierto es el de/),
+  ).not.toBeInTheDocument();
+
+  fireEvent.change(anioAcademico, {
+    target: { value: String(Number(anio) - 1) },
+  });
+  expect(
+    await screen.findByText(
+      `El periodo de matrícula abierto es el de ${anio}.`,
+    ),
+  ).toBeInTheDocument();
+});
+
+test('sin periodo de matrícula abierto no propone ningún año', async () => {
+  const { container } = await renderWizard();
+  await screen.findByText('Datos del estudiante');
+  expect(
+    container.querySelector('[name="estudiante.anioAcademico"]'),
+  ).toHaveValue('');
+});
+
 test('un documento libre deja pasar al paso 2', async () => {
   respuesta({ estado: 'LIBRE', permitido: true, mensaje: null });
   const { container } = await renderWizard();
