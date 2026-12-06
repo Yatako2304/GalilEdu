@@ -132,7 +132,7 @@ Rol: Personal administrativo; las rutas de `/planes-evaluacion` también las usa
 | GET | `/tablas-conversion/vigente` | La versión que rige hoy |
 | POST | `/tablas-conversion` | Nueva versión `{vigenteDesde, niveles: [{nivel, notaDesde, notaHasta}]}` (HU-55) |
 | GET | `/planes-evaluacion?anioEscolarId=&grado=` | Plan del grado: tarjetas, secciones y cursos (HU-56) |
-| GET | `/planes-evaluacion/anios` · `/docentes` | Años escolares para el selector · docentes activos |
+| GET | `/planes-evaluacion/anios` · `/docentes` | Años escolares para el selector · docentes activos con su `codigo` (usuario) y `documento`, para el buscador del modal "Docentes de <curso>" (plan de pruebas, fila 40) |
 | GET | `/planes-evaluacion/cursos-disponibles?anioEscolarId=&grado=` | Cursos que se pueden agregar, con las competencias activas de su área |
 | GET | `/planes-evaluacion/origenes?anioEscolarId=&grado=` | Planes que se pueden copiar |
 | POST | `/planes-evaluacion` · `/planes-evaluacion/copias` | Agrega un curso con `{anioEscolarId, gradoCodigo, cursoId, horasSemanales, competencias: [{competenciaId}]}` · copia otro plan a un grado vacío |

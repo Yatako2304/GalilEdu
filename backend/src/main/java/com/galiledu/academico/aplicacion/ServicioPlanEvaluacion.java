@@ -92,7 +92,8 @@ public class ServicioPlanEvaluacion {
 
 	@Transactional(readOnly = true)
 	public List<DocenteOpcion> docentes() {
-		return consultas.docentes().stream().map(d -> new DocenteOpcion(d.id(), d.nombre())).toList();
+		return consultas.docentes().stream().map(d -> new DocenteOpcion(d.id(), d.nombre(), d.codigo(), d.documento()))
+				.toList();
 	}
 
 	@Transactional(readOnly = true)

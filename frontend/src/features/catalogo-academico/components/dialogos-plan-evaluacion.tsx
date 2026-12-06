@@ -55,7 +55,12 @@ export const DialogoDocentes = ({
 
   const opciones = [
     { label: 'Sin docente', value: '' },
-    ...(docentes.data ?? []).map((d) => ({ label: d.nombre, value: d.id })),
+    // El detalle lleva el usuario y el documento: distingue a homónimos y el buscador también lo lee.
+    ...(docentes.data ?? []).map((d) => ({
+      label: d.nombre,
+      value: d.id,
+      detalle: `${d.codigo} · Doc. ${d.documento}`,
+    })),
   ];
   const grado = plan.grado
     .replace(' de secundaria', '')
@@ -105,6 +110,7 @@ export const DialogoDocentes = ({
               key={s.seccionId}
               label={`Sección ${grado} ${s.seccion}${s.tutor ? ` · tutor: ${s.tutor}` : ''}`}
               options={opciones}
+              buscable="Buscar por nombre, usuario o documento"
               value={elegidos[s.seccionId] ?? ''}
               onChange={(e) =>
                 setElegidos((actual) => ({

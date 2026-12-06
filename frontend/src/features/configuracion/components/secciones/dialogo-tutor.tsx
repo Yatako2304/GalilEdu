@@ -105,10 +105,16 @@ const FormularioTutor = ({
   );
 
   // Un docente es tutor de una sola sección por año: quien ya lo es de otra sección no se puede elegir, salvo el tutor
-  // de esta misma. El cotutor no tiene esa regla, pero no puede ser el tutor elegido.
+  // de esta misma. El cotutor no tiene esa regla, pero no puede ser el tutor elegido. El detalle dice de qué sección
+  // es tutor (por qué está deshabilitado) y lleva el usuario y el documento, que el buscador también lee.
+  const detalle = (d: DocenteElegible) =>
+    [d.codigo, `Doc. ${d.documento}`, d.tutorDe && `Tutor de ${d.tutorDe}`]
+      .filter(Boolean)
+      .join(' · ');
   const opcionesTutor = docentes.map((d) => ({
     label: d.nombre,
     value: d.id,
+    detalle: detalle(d),
     disabled: d.esTutorEsteAnio && d.id !== seccion.tutorId,
   }));
   const opcionesCotutor = [
@@ -116,6 +122,7 @@ const FormularioTutor = ({
     ...docentes.map((d) => ({
       label: d.nombre,
       value: d.id,
+      detalle: detalle(d),
       disabled: d.id === tutorElegido,
     })),
   ];
@@ -141,12 +148,14 @@ const FormularioTutor = ({
         <Select
           label="Tutor *"
           placeholder="Elige un tutor"
+          buscable="Buscar por nombre, usuario o documento"
           options={opcionesTutor}
           registration={register('tutorId')}
           error={formState.errors.tutorId}
         />
         <Select
           label="Cotutor (opcional)"
+          buscable="Buscar por nombre, usuario o documento"
           options={opcionesCotutor}
           registration={register('cotutorId')}
           error={formState.errors.cotutorId}

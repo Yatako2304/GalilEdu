@@ -17,6 +17,9 @@ import com.galiledu.configuracion.aplicacion.DirectorioDocentes;
  */
 @Component
 public class DirectorioDocentesSql implements DirectorioDocentes {
+	private record NombreDeUsuario(UUID id, String nombre) {
+	}
+
 	private final JdbcClient jdbc;
 
 	public DirectorioDocentesSql(JdbcClient jdbc) {
@@ -27,7 +30,8 @@ public class DirectorioDocentesSql implements DirectorioDocentes {
 	public List<Docente> elegiblesParaTutoria() {
 		// EXISTS en vez de JOIN: quien tiene los roles DOCENTE y TUTOR a la vez aparece una sola vez.
 		return jdbc.sql("""
-				SELECT u.id, concat_ws(' ', p.nombres, p.apellido_paterno, p.apellido_materno) AS nombre
+				SELECT u.id, concat_ws(' ', p.nombres, p.apellido_paterno, p.apellido_materno) AS nombre,
+				       u.nombre_usuario AS codigo, p.numero_documento AS documento
 				FROM seguridad.usuario u
 				JOIN personas.persona p ON p.id = u.persona_id
 				WHERE u.estado = 'ACTIVO' AND NOT u.eliminado
@@ -43,14 +47,14 @@ public class DirectorioDocentesSql implements DirectorioDocentes {
 		if (usuarioIds.isEmpty()) {
 			return nombresPorUsuarioId;
 		}
-		List<Docente> usuarios = jdbc.sql("""
+		List<NombreDeUsuario> usuarios = jdbc.sql("""
 				SELECT u.id, concat_ws(' ', p.nombres, p.apellido_paterno, p.apellido_materno) AS nombre
 				FROM seguridad.usuario u
 				JOIN personas.persona p ON p.id = u.persona_id
 				WHERE u.id IN (:usuarioIds)""")
 				.param("usuarioIds", usuarioIds)
-				.query(Docente.class).list();
-		for (Docente usuario : usuarios) {
+				.query(NombreDeUsuario.class).list();
+		for (NombreDeUsuario usuario : usuarios) {
 			nombresPorUsuarioId.put(usuario.id(), usuario.nombre());
 		}
 		return nombresPorUsuarioId;

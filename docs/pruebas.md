@@ -13,11 +13,11 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Matrícula](#matrícula) | 124 | 60 | 184 |
 | [Pagos y descuentos](#pagos-y-descuentos) | 103 | 53 | 156 |
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
-| [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 649 | 505 | 1154 |
+| [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 649 | 506 | 1155 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
-| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 347 | 139 | 486 |
-| [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 213 | 222 |
-| **Total** | **1751** | **1279** | **3030** |
+| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 348 | 140 | 488 |
+| [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 221 | 230 |
+| **Total** | **1752** | **1289** | **3041** |
 
 Cómo correrlas:
 
@@ -1851,7 +1851,7 @@ cd frontend && npm test
 
 ## Configuración (año escolar, periodos, secciones, tarifario)
 
-649 pruebas de backend y 505 de frontend.
+649 pruebas de backend y 506 de frontend.
 
 ### Backend
 
@@ -3350,7 +3350,7 @@ cd frontend && npm test
 - un archivo vacío no sirve
 - los formatos del selector de archivos coinciden con los permitidos
 
-#### Acciones sección (18)
+#### Acciones sección (19)
 
 `frontend/src/features/configuracion/components/secciones/__tests__/acciones-seccion.test.tsx`
 
@@ -3362,6 +3362,7 @@ cd frontend && npm test
 - deshabilita a quien ya es tutor de otra sección, pero no al tutor de esta
 - elegir una opción deshabilitada no la selecciona
 - el cotutor ofrece "Sin cotutor" y no deja elegir al tutor
+- el tutor se busca por nombre o usuario y cada opción dice de qué sección ya es tutor
 - guarda el tutor y el cotutor elegidos, avisa y cierra
 - sin tutor no envía y pide elegir uno
 - un error del backend se muestra una sola vez y el modal sigue abierto
@@ -3675,7 +3676,7 @@ cd frontend && npm test
 
 ## Académico (calificaciones, catálogo, ambientes)
 
-347 pruebas de backend y 139 de frontend.
+348 pruebas de backend y 140 de frontend.
 
 ### Backend
 
@@ -3931,7 +3932,7 @@ cd frontend && npm test
 - Otros roles reciben403
 - Sin sesión da401
 
-#### Plan evaluación · integración (18)
+#### Plan evaluación · integración (19)
 
 `backend/src/test/java/com/galiledu/academico/PlanEvaluacionIT.java`
 
@@ -3947,6 +3948,7 @@ cd frontend && npm test
 - Las horas no superan los bloques de la estructura
 - Quita un curso del plan
 - Un año cerrado no se modifica
+- Lista los docentes activos con su usuario y documento para buscarlos
 - Asigna docentes por sección
 - Solo se asignan docentes activos a secciones del grado
 - Copia el plan a un grado vacio sin docentes
@@ -4326,6 +4328,12 @@ cd frontend && npm test
 - el 409 de nombre repetido al editar también se muestra en el campo Nombre
 - bajar el aforo por debajo de la matrícula (409) se muestra en el campo Aforo máximo
 
+#### Dialogos plan evaluación (1)
+
+`frontend/src/features/catalogo-academico/components/__tests__/dialogos-plan-evaluacion.test.tsx`
+
+- el docente de cada sección se busca por nombre o documento y se guarda
+
 #### Escala calificación (2)
 
 `frontend/src/features/catalogo-academico/components/__tests__/escala-calificacion.test.tsx`
@@ -4396,7 +4404,7 @@ cd frontend && npm test
 
 ## Base común (rutas, componentes, utilidades)
 
-9 pruebas de backend y 213 de frontend.
+9 pruebas de backend y 221 de frontend.
 
 ### Backend
 
@@ -4797,6 +4805,19 @@ cd frontend && npm test
 - Select vaciable con placeholder: la etiqueta queda arriba y "Selecciona" se ve como opción
 - Textarea con contador: sigue mostrando "n/máximo" con la etiqueta flotante
 - Textarea: la etiqueta flota y el campo conserva su nombre accesible
+
+#### Select buscable (8)
+
+`frontend/src/components/ui/form/__tests__/select-buscable.test.tsx`
+
+- al abrirse, el campo se vuelve un buscador con el foco puesto
+- filtra sin importar tildes ni mayúsculas
+- busca cada palabra en cualquier orden, también en el detalle
+- sin coincidencias lo dice
+- Enter elige la primera opción habilitada de lo filtrado y cierra el buscador
+- una opción deshabilitada aparece al buscarla, pero no se puede elegir
+- escribir sobre el campo cerrado abre el buscador con esa letra
+- Escape cierra la lista y borra la búsqueda, pero no el modal que la contiene
 
 #### Select opciones deshabilitadas (3)
 

@@ -121,7 +121,7 @@ public final class DtosAcademico {
 	public record AnioEscolarOpcion(UUID id, int anio, String estado) {
 	}
 
-	public record DocenteOpcion(UUID id, String nombre) {
+	public record DocenteOpcion(UUID id, String nombre, String codigo, String documento) {
 	}
 
 	/** Sección del grado con su tutor (Figma: "Sección 1.° A · tutor: Héctor Ramos Cruz"). */

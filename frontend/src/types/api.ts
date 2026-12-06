@@ -531,7 +531,13 @@ export type AnioEscolarOpcion = {
   estado: EstadoAnioEscolar;
 };
 
-export type DocenteOpcion = { id: string; nombre: string };
+/** `codigo` es el usuario (U20260004) y `documento`, su número de documento: el buscador también los lee. */
+export type DocenteOpcion = {
+  id: string;
+  nombre: string;
+  codigo: string;
+  documento: string;
+};
 
 export type SeccionPlan = { id: string; nombre: string; tutor: string | null };
 
@@ -1327,6 +1333,10 @@ export type DocenteElegible = {
   id: string;
   nombre: string;
   esTutorEsteAnio: boolean;
+  codigo: string;
+  documento: string;
+  /** De qué sección ya es tutor este año ("3.° A de secundaria"); null si no lo es. */
+  tutorDe: string | null;
 };
 
 // ---------- Configuración · Periodo de matrícula (HU-23) ----------

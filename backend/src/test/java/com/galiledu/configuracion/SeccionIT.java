@@ -561,7 +561,12 @@ class SeccionIT extends PruebaIntegracion {
 				.andExpect(jsonPath("$[?(@.id=='%s')]".formatted(MARIA_FERNANDEZ), hasSize(1)))
 				.andExpect(jsonPath("$[?(@.id=='%s')].nombre".formatted(MARIA_FERNANDEZ), contains(NOMBRE_DE_MARIA)))
 				.andExpect(jsonPath("$[?(@.id=='%s')].esTutorEsteAnio".formatted(MARIA_FERNANDEZ), contains(true)))
+				.andExpect(jsonPath("$[?(@.id=='%s')].tutorDe".formatted(MARIA_FERNANDEZ),
+						contains("1.° A de secundaria")))
+				.andExpect(jsonPath("$[?(@.id=='%s')].codigo".formatted(MARIA_FERNANDEZ), contains("U20260004")))
+				.andExpect(jsonPath("$[?(@.id=='%s')].documento".formatted(MARIA_FERNANDEZ), contains("70000004")))
 				.andExpect(jsonPath("$[?(@.id=='%s')].esTutorEsteAnio".formatted(rosa), contains(false)))
+				.andExpect(jsonPath("$[?(@.id=='%s')].tutorDe".formatted(rosa), contains((Object) null)))
 				// No aparecen un apoderado ni un docente inactivo.
 				.andExpect(jsonPath("$[?(@.id=='%s')]".formatted(LUIS_PAREDES_APODERADO), hasSize(0)))
 				.andExpect(jsonPath("$.length()").value(2));
