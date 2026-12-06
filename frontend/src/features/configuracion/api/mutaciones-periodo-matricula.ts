@@ -36,9 +36,12 @@ const useRefrescarPeriodos = () => {
     if (todos && !todos.data.some((fila) => fila.vigente)) {
       queryClient.removeQueries({ queryKey: CLAVE_PERIODO_VIGENTE });
     }
+    // El formulario vacío de un año ('nuevo') no se recarga: tras crear el periodo ese año ya tiene uno y el
+    // backend respondería 409 «Ya existe un periodo de matrícula» (plan de pruebas, fila 25).
     await queryClient.invalidateQueries({
       queryKey: CLAVE_PERIODOS_MATRICULA,
-      predicate: ({ queryKey }) => queryKey[2] !== 'lista',
+      predicate: ({ queryKey }) =>
+        queryKey[2] !== 'lista' && queryKey[2] !== 'nuevo',
     });
   };
 };
