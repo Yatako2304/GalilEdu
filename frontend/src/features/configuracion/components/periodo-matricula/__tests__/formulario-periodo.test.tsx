@@ -568,6 +568,48 @@ describe('guardar', () => {
     ).toBeInTheDocument();
   });
 
+  // Plan de pruebas, fila 25: tras guardar se recargaba el formulario vacío del año, que ya tiene periodo (409).
+  test('al guardar no vuelve a pedir el formulario vacío del año ni muestra "ya existe un periodo"', async () => {
+    const consultas: string[] = [];
+    let creado = false;
+    servir({ consultas });
+    server.use(
+      http.get(`${API}/nuevo`, ({ request }) => {
+        if (!creado) return undefined;
+        consultas.push(
+          String(new URL(request.url).searchParams.get('anioEscolarId')),
+        );
+        return HttpResponse.json(
+          { message: 'Ya existe un periodo de matrícula para el año 2027.' },
+          { status: 409 },
+        );
+      }),
+      http.post(API, () => {
+        creado = true;
+        return HttpResponse.json(formularioNuevo({ id: 'periodo-2027' }), {
+          status: 201,
+        });
+      }),
+    );
+    await mostrar();
+    await cargado();
+    await llenarFechas();
+    const antes = consultas.length;
+
+    await guardar();
+
+    await waitFor(() =>
+      expect(navegar).toHaveBeenCalledWith('/app/administrativo/matricula'),
+    );
+    expect(
+      await screen.findByText('Periodo de matrícula guardado'),
+    ).toBeInTheDocument();
+    expect(consultas).toHaveLength(antes);
+    expect(
+      screen.queryByText(/Ya existe un periodo de matrícula/),
+    ).not.toBeInTheDocument();
+  });
+
   test('con las vacantes cambiadas envía las capacidades nuevas', async () => {
     let cuerpo: { vacantes: unknown } | null = null;
     servir();

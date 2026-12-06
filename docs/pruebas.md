@@ -13,11 +13,11 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Matrícula](#matrícula) | 124 | 60 | 184 |
 | [Pagos y descuentos](#pagos-y-descuentos) | 103 | 53 | 156 |
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
-| [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 649 | 504 | 1153 |
+| [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 649 | 505 | 1154 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
 | [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 347 | 139 | 486 |
 | [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 213 | 222 |
-| **Total** | **1751** | **1278** | **3029** |
+| **Total** | **1751** | **1279** | **3030** |
 
 Cómo correrlas:
 
@@ -1851,7 +1851,7 @@ cd frontend && npm test
 
 ## Configuración (año escolar, periodos, secciones, tarifario)
 
-649 pruebas de backend y 504 de frontend.
+649 pruebas de backend y 505 de frontend.
 
 ### Backend
 
@@ -3238,7 +3238,7 @@ cd frontend && npm test
 - cada 30 minutos del día, y las 11:59 p. m. al final
 - si el valor actual no está en la lista, se agrega en su lugar
 
-#### Formulario período (28)
+#### Formulario período (29)
 
 `frontend/src/features/configuracion/components/periodo-matricula/__tests__/formulario-periodo.test.tsx`
 
@@ -3272,6 +3272,7 @@ cd frontend && npm test
 **guardar**
 
 - envía el periodo con sus fechas, vacantes y documentos, avisa y vuelve al listado
+- al guardar no vuelve a pedir el formulario vacío del año ni muestra "ya existe un periodo"
 - con las vacantes cambiadas envía las capacidades nuevas
 - las plantillas elegidas se suben después de guardar, con los ids que devuelve el backend
 - si una plantilla falla, avisa y pasa a editar el periodo ya guardado para reintentar
