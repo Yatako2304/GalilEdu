@@ -27,6 +27,7 @@ import com.galiledu.matricula.aplicacion.DtosMatricula.PagoMatricula;
 import com.galiledu.matricula.aplicacion.DtosMatricula.PeriodoMatricula;
 import com.galiledu.matricula.aplicacion.DtosMatricula.SeccionMatricula;
 import com.galiledu.matricula.infraestructura.ConsultasMatricula;
+import com.galiledu.matricula.infraestructura.ConsultasMatricula.EstudianteParaMatricula;
 import com.galiledu.matricula.infraestructura.ConsultasMatricula.HijoFila;
 import com.galiledu.matricula.infraestructura.ConsultasMatricula.MatriculaFila;
 import com.galiledu.matricula.infraestructura.ConsultasMatricula.PeriodoFila;
@@ -93,13 +94,27 @@ public class ServicioEstadoMatricula {
 			impedimentos
 					.add(new Impedimento("PERIODO", "El periodo de matrícula " + periodo.anio() + " no está abierto."));
 		}
-		// Sin matrícula, el apoderado la inicia él mismo si su hijo está inscrito para el año del periodo: la matrícula
-		// se crea al enviar los documentos a validación (ServicioMatriculaApoderado#iniciar).
-		boolean puedeIniciar = periodo != null && matricula == null && inscritoParaElPeriodo(estudianteId, periodo);
+		// Sin matrícula, el apoderado la inicia él mismo si su hijo puede matricularse en el año del periodo (mismo
+		// criterio que "Nueva matrícula" del colegio: nuevo, continuador o inscrito sin matricular). La matrícula se
+		// crea al enviar los documentos a validación (ServicioMatriculaApoderado#iniciar).
+		Optional<EstudianteParaMatricula> paraElPeriodo = periodo == null
+				? Optional.empty()
+				: consultas.estudianteParaMatricula(estudianteId, periodo.anio());
+		boolean puedeIniciar = matricula == null
+				&& paraElPeriodo.map(EstudianteParaMatricula::habilitado).orElse(false);
 		if (periodo != null && matricula == null && !puedeIniciar) {
-			impedimentos.add(new Impedimento("INSCRIPCION", hijo.nombre() + " no está inscrito(a) para el año escolar "
-					+ periodo.anio() + ". Comunícate con el colegio."));
+			impedimentos.add(new Impedimento("INSCRIPCION",
+					paraElPeriodo.map(EstudianteParaMatricula::egresa).orElse(false)
+							? hijo.nombre() + " terminó 5.° de secundaria: ya no se matricula."
+							: hijo.nombre() + " no está inscrito(a) para el año escolar " + periodo.anio()
+									+ ". Comunícate con el colegio."));
 		}
+		// El grado que se muestra es el del periodo: el de la matrícula o, sin ella, el que le toca (un continuador
+		// pasa al grado siguiente).
+		String grado = matricula != null
+				? matricula.grado()
+				: paraElPeriodo.filter(EstudianteParaMatricula::habilitado).map(EstudianteParaMatricula::grado)
+						.orElse(hijo.grado());
 		if (matricula != null && "SECCION_RESERVADA".equals(matricula.estado())
 				&& matricula.documentosEntregados() < matricula.documentosRequeridos()) {
 			int faltan = matricula.documentosRequeridos() - matricula.documentosEntregados();
@@ -124,7 +139,7 @@ public class ServicioEstadoMatricula {
 				: cuotaMatricula.buscar(matricula.id())
 						.map(c -> pagoMatricula(c, matricula, periodo, deuda, hijo))
 						.orElse(null);
-		return new EstadoMatriculaApoderado(new EstudianteMatricula(hijo.estudianteId(), hijo.nombre(), hijo.grado()),
+		return new EstadoMatriculaApoderado(new EstudianteMatricula(hijo.estudianteId(), hijo.nombre(), grado),
 				periodo, matricula, paso, puedeContinuar, impedimentos, deuda, pago, datos(hijo, matricula),
 				cambiosDeSeccion(matricula));
 	}
@@ -186,12 +201,6 @@ public class ServicioEstadoMatricula {
 		}
 		return new PagoMatricula(c.cuotaId(), c.concepto(), c.monto(), c.montoDescuento(), c.fechaVencimiento(),
 				c.estado().name(), c.fechaPago(), c.responsable(), motivo == null, motivo);
-	}
-
-	/** Mismo criterio que "Nueva matrícula" del colegio: el año académico de la inscripción es el del periodo. */
-	private boolean inscritoParaElPeriodo(UUID estudianteId, PeriodoMatricula periodo) {
-		return consultas.estudianteParaMatricula(estudianteId).map(e -> e.anioAcademico() == periodo.anio())
-				.orElse(false);
 	}
 
 	private List<HijoFila> hijosDelUsuario(UUID usuarioId) {

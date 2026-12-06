@@ -389,6 +389,15 @@ public class ServicioEstudiantes {
 		}
 	}
 
+	/**
+	 * Lo llama Matrícula al confirmarse la matrícula de un año (queda MATRICULADO): la ficha pasa a ese año y al grado
+	 * de la matrícula. Para un alumno nuevo no cambia nada (ya estaba inscrito para ese año y grado).
+	 */
+	@Transactional
+	public void cursarAnio(UUID id, int anio, String gradoCodigo) {
+		visible(id).cursarAnio((short) anio, gradoCodigo);
+	}
+
 	@Transactional
 	public void reactivar(UUID id) {
 		Estudiante e = visible(id);

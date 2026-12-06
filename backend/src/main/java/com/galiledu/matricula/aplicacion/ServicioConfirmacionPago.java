@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.galiledu.compartido.web.ExcepcionNegocio;
+import com.galiledu.estudiantes.aplicacion.ServicioEstudiantes;
 import com.galiledu.matricula.infraestructura.ConsultasMatricula;
 import com.galiledu.pagos.aplicacion.ServicioCronograma;
 
@@ -27,19 +28,29 @@ public class ServicioConfirmacionPago {
 
 	private final ConsultasMatricula consultas;
 	private final ServicioCronograma cronograma;
+	private final ServicioEstudiantes estudiantes;
 	private final Clock reloj;
 
-	public ServicioConfirmacionPago(ConsultasMatricula consultas, ServicioCronograma cronograma, Clock reloj) {
+	public ServicioConfirmacionPago(ConsultasMatricula consultas, ServicioCronograma cronograma,
+			ServicioEstudiantes estudiantes, Clock reloj) {
 		this.consultas = consultas;
 		this.cronograma = cronograma;
+		this.estudiantes = estudiantes;
 		this.reloj = reloj;
 	}
 
-	/** CAHU31-4 y CAHU31-6: solo una matrícula PENDIENTE_PAGO se confirma; un segundo aviso no hace nada. */
+	/**
+	 * CAHU31-4 y CAHU31-6: solo una matrícula PENDIENTE_PAGO se confirma; un segundo aviso no hace nada. Al
+	 * confirmarse, la ficha del estudiante pasa al año y al grado de la matrícula (un continuador sube de grado).
+	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public Optional<String> matricular(UUID matriculaId) {
 		Optional<String> codigo = consultas.matricularPorPago(matriculaId, OffsetDateTime.now(reloj));
-		codigo.ifPresent(c -> LOG.info("Matrícula {} confirmada por pago con el código {}", matriculaId, c));
+		codigo.ifPresent(c -> {
+			LOG.info("Matrícula {} confirmada por pago con el código {}", matriculaId, c);
+			consultas.cursoMatriculado(matriculaId)
+					.ifPresent(m -> estudiantes.cursarAnio(m.estudianteId(), m.anio(), m.gradoCodigo()));
+		});
 		return codigo;
 	}
 
