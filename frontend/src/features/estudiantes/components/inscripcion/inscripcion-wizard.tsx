@@ -11,6 +11,7 @@ import { EdicionEstudiante } from '@/types/api';
 
 import {
   ResultadoInscripcion,
+  useAnioMatriculaAbierta,
   useInscribir,
   correoDisponible,
   verificarDocumentoEstudiante,
@@ -265,6 +266,19 @@ export const InscripcionWizard = ({
   const original = edicion?.datos;
   const inscribir = useInscribir(onRegistrada);
 
+  // Una inscripción nueva propone el año del periodo de matrícula abierto: es el único en el que el alumno puede
+  // matricularse ahora. Solo si aún no se eligió otro.
+  const anioMatricula = useAnioMatriculaAbierta().data ?? null;
+  React.useEffect(() => {
+    if (
+      !edicion &&
+      anioMatricula &&
+      !form.getValues('estudiante.anioAcademico')
+    ) {
+      form.setValue('estudiante.anioAcademico', String(anioMatricula));
+    }
+  }, [edicion, anioMatricula, form]);
+
   const subir = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   const [verificando, setVerificando] = React.useState(false);
@@ -476,6 +490,7 @@ export const InscripcionWizard = ({
           <PasoEstudiante
             form={form}
             bloquearGrado={!!edicion?.matriculado}
+            anioMatricula={anioMatricula}
             alSalirDelDocumento={alSalirDelDocumento}
           />
         )}

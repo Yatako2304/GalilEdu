@@ -12,6 +12,7 @@ import {
   EstadoEstudiante,
   EstudianteResumen,
   FichaEstudiante,
+  FilaPeriodoMatricula,
   InscripcionRegistrada,
   Pagina,
   PersonaEncontrada,
@@ -40,6 +41,23 @@ export const useEstudiantes = (filtros: FiltrosEstudiantes) =>
       return api.get('/estudiantes', { params });
     },
     placeholderData: keepPreviousData,
+  });
+
+/**
+ * GET /configuracion/periodos-matricula: año del periodo de matrícula vigente si está ABIERTO (undefined si no hay).
+ * La inscripción lo propone como año académico. Se usa el listado y no /vigente, que responde 404 sin periodo.
+ */
+export const useAnioMatriculaAbierta = () =>
+  useQuery({
+    queryKey: ['estudiantes', 'anio-matricula-abierta'],
+    queryFn: async (): Promise<number | null> => {
+      const periodos: Pagina<FilaPeriodoMatricula> = await api.get(
+        '/configuracion/periodos-matricula',
+        { params: { page: 1, size: 8 } },
+      );
+      const vigente = periodos.data.find((p) => p.vigente);
+      return vigente?.estado === 'ABIERTO' ? vigente.anio : null;
+    },
   });
 
 // GET /estudiantes/{id}

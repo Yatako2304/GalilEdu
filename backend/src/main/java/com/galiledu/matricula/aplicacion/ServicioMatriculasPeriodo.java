@@ -94,7 +94,10 @@ public class ServicioMatriculasPeriodo {
 						f.actualizadoEn()));
 	}
 
-	/** Buscador de "Nueva matrícula": inscritos para el año del periodo que todavía no tienen matrícula. */
+	/**
+	 * Buscador de "Nueva matrícula": quienes pueden matricularse en el año del periodo (nuevos, continuadores con el
+	 * grado siguiente e inscritos que no se matricularon) y todavía no tienen matrícula en él.
+	 */
 	@Transactional(readOnly = true)
 	public List<EstudianteSinMatricula> buscarEstudiantes(UUID periodoId, String texto) {
 		PeriodoPorId periodo = buscar(periodoId);
@@ -221,9 +224,13 @@ public class ServicioMatriculasPeriodo {
 	}
 
 	private EstudianteParaMatricula estudiante(PeriodoPorId periodo, UUID estudianteId) {
-		EstudianteParaMatricula e = consultas.estudianteParaMatricula(estudianteId)
+		EstudianteParaMatricula e = consultas.estudianteParaMatricula(estudianteId, periodo.anio())
 				.orElseThrow(() -> ExcepcionNegocio.noEncontrado("No existe el estudiante o no está activo."));
-		if (e.anioAcademico() != periodo.anio()) {
+		if (e.egresa()) {
+			throw ExcepcionNegocio.invalido("El estudiante terminó 5.° de secundaria en " + e.anioAcademico()
+					+ ": ya no se matricula.");
+		}
+		if (!e.habilitado()) {
 			throw ExcepcionNegocio.invalido("El estudiante está inscrito para " + e.anioAcademico()
 					+ ", no para el periodo " + periodo.anio() + ".");
 		}

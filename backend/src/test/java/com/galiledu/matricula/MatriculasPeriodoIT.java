@@ -225,8 +225,9 @@ class MatriculasPeriodoIT extends PruebaIntegracion {
 	void elBuscadorMuestraSoloAInscritosSinMatricula() throws Exception {
 		candidato("SEC-3", "Camila");
 		String token = token(PERSONAL_ADMINISTRATIVO);
-		mvc.perform(conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "camila"),
-				token))
+		mvc.perform(
+				conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "camila prueba"),
+						token))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$", hasSize(1)))
 				.andExpect(jsonPath("$[0].nombre").value("Camila Prueba"))
@@ -305,12 +306,14 @@ class MatriculasPeriodoIT extends PruebaIntegracion {
 
 		String token = token(PERSONAL_ADMINISTRATIVO);
 		// Ya aparece en el listado del periodo y deja de ofrecerse en el buscador.
-		mvc.perform(conToken(get("/matricula/periodos/{id}/matriculas", periodoDe(2027)).param("texto", "camila"),
-				token))
+		mvc.perform(
+				conToken(get("/matricula/periodos/{id}/matriculas", periodoDe(2027)).param("texto", "camila prueba"),
+						token))
 				.andExpect(jsonPath("$.data[0].nombre").value("Camila Prueba"))
 				.andExpect(jsonPath("$.data[0].seccion").value("3.° A"));
-		mvc.perform(conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "camila"),
-				token))
+		mvc.perform(
+				conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "camila prueba"),
+						token))
 				.andExpect(jsonPath("$", empty()));
 	}
 
@@ -383,7 +386,8 @@ class MatriculasPeriodoIT extends PruebaIntegracion {
 		UUID camila = candidato("SEC-3", "Camila");
 		guardar(camila).andExpect(status().isOk());
 		guardar(camila).andExpect(status().isConflict());
-		jdbc.sql("UPDATE estudiantes.estudiante SET anio_academico = 2026 WHERE id = ?").param(camila).update();
+		// Inscrita para un año posterior al periodo: no es de este periodo.
+		jdbc.sql("UPDATE estudiantes.estudiante SET anio_academico = 2028 WHERE id = ?").param(camila).update();
 		mvc.perform(conToken(get("/matricula/periodos/{id}/estudiantes/{e}/preparacion", periodoDe(2027), camila),
 				token(PERSONAL_ADMINISTRATIVO)))
 				.andExpect(status().isBadRequest());
@@ -399,8 +403,9 @@ class MatriculasPeriodoIT extends PruebaIntegracion {
 		guardar(camila, new MockMultipartFile(UUID.randomUUID().toString(), "ficha.pdf", "application/pdf",
 				new byte[]{1})).andExpect(status().isBadRequest());
 		// Nada se guardó: sigue sin matrícula.
-		mvc.perform(conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "camila"),
-				token(PERSONAL_ADMINISTRATIVO)))
+		mvc.perform(
+				conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "camila prueba"),
+						token(PERSONAL_ADMINISTRATIVO)))
 				.andExpect(jsonPath("$", not(empty())));
 	}
 

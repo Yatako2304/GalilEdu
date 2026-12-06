@@ -163,6 +163,9 @@ class MatriculaIniciadaPorApoderadoIT extends PruebaIntegracion {
 	@DisplayName("Un hijo inscrito para otro año no puede iniciar")
 	@Test
 	void unHijoInscritoParaOtroAnioNoPuedeIniciar() throws Exception {
+		// Sofía, matriculada en 2026, sería continuadora de 2027: se la inscribe para 2028.
+		jdbc.sql("UPDATE estudiantes.estudiante SET anio_academico = 2028 WHERE id = CAST(? AS uuid)").param(SOFIA)
+				.update();
 		mvc.perform(conToken(get(BASE + "/estado", SOFIA), token(APODERADO)))
 				.andExpect(jsonPath("$.impedimentos[*].tipo", hasItem("INSCRIPCION")))
 				.andExpect(jsonPath("$.puedeContinuar").value(false));

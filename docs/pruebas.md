@@ -8,16 +8,16 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 
 | Funcionalidad | Backend | Frontend | Total |
 |---|---:|---:|---:|
-| [Estudiantes (inscripción, edición, estado)](#estudiantes-inscripción-edición-estado) | 47 | 79 | 126 |
+| [Estudiantes (inscripción, edición, estado)](#estudiantes-inscripción-edición-estado) | 47 | 81 | 128 |
 | [Usuarios y acceso (login, Google, contraseñas, carga masiva)](#usuarios-y-acceso-login-google-contraseñas-carga-masiva) | 110 | 49 | 159 |
-| [Matrícula](#matrícula) | 113 | 60 | 173 |
+| [Matrícula](#matrícula) | 124 | 60 | 184 |
 | [Pagos y descuentos](#pagos-y-descuentos) | 103 | 53 | 156 |
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
 | [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 649 | 504 | 1153 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
 | [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 347 | 139 | 486 |
 | [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 213 | 222 |
-| **Total** | **1740** | **1276** | **3016** |
+| **Total** | **1751** | **1278** | **3029** |
 
 Cómo correrlas:
 
@@ -30,7 +30,7 @@ cd frontend && npm test
 
 ## Estudiantes (inscripción, edición, estado)
 
-47 pruebas de backend y 79 de frontend.
+47 pruebas de backend y 81 de frontend.
 
 ### Backend
 
@@ -207,12 +207,14 @@ cd frontend && npm test
 - la madre fallecida se registra con sus datos, pero no recoge al estudiante, no es responsable ni tiene usuario
 - el padre y la madre (aunque esté fallecida) deben ser mayores de edad: el aviso sale al salir de la fecha
 
-#### Inscripción wizard (11)
+#### Inscripción wizard (13)
 
 `frontend/src/features/estudiantes/components/inscripcion/__tests__/inscripcion-wizard.test.tsx`
 
 - paso 3: sin botón "Buscar", busca al salir del N.° de documento y solo si está completo
 - al inscribir a un segundo hijo, el padre ya registrado no choca con su propio correo
+- propone el año del periodo de matrícula abierto y avisa si se elige otro
+- sin periodo de matrícula abierto no propone ningún año
 - un documento libre deja pasar al paso 2
 - un estudiante activo no deja pasar y el aviso sale en el N.° de documento
 - al salir del N.° de documento ya avisa que existe, sin pulsar "Siguiente"
@@ -519,7 +521,7 @@ cd frontend && npm test
 
 ## Matrícula
 
-113 pruebas de backend y 60 de frontend.
+124 pruebas de backend y 60 de frontend.
 
 ### Backend
 
@@ -581,6 +583,20 @@ cd frontend && npm test
 - La deuda de Sofía bloquea su propia matrícula
 - No puede ver un estudiante que no está a su cargo
 - Otro rol no puede usar la vista del apoderado
+
+#### Matrícula continuadores · integración (9)
+
+`backend/src/test/java/com/galiledu/matricula/MatriculaContinuadoresIT.java`
+
+- Un alumno matriculado el año anterior aparece para el periodo con el grado siguiente
+- Al pasar de 6.° de primaria sigue en 1.° de secundaria
+- Quien cursó 5.° de secundaria egresa y no se matricula
+- Un inscrito para un año que no llegó a matricularse aparece con el grado de su ficha
+- Un matriculado hace dos años que no siguió no aparece
+- Un inscrito para un año posterior al periodo no aparece
+- La matrícula del continuador se registra en el grado siguiente como continuador
+- Al confirmarse la matrícula la ficha pasa al año y al grado de la matrícula
+- El apoderado de un continuador puede iniciar su matrícula y ve el grado siguiente
 
 #### Matrícula detalle · integración (21)
 
@@ -700,6 +716,13 @@ cd frontend && npm test
 - Si ya estaba matriculado no genera otra vez las pensiones
 - Un error en una matrícula no detiene las demas
 - Un pago sin matrículas no hace nada
+
+#### Servicio confirmación pago · unitaria (2)
+
+`backend/src/test/java/com/galiledu/matricula/aplicacion/ServicioConfirmacionPagoTests.java`
+
+- Un continuador confirmado pasa su ficha al año y grado de la matrícula
+- Si la matrícula no estaba pendiente de pago la ficha no cambia
 
 ### Frontend
 

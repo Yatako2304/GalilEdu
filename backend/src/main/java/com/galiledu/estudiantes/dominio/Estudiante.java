@@ -168,6 +168,15 @@ public class Estudiante {
 		this.formaIngreso = formaIngreso;
 	}
 
+	/**
+	 * Al confirmarse su matrícula de otro año (continuador o inscrito que no llegó a matricularse), la ficha pasa a ese
+	 * año y al grado de la matrícula. La forma de ingreso no cambia.
+	 */
+	public void cursarAnio(short anio, String gradoCodigo) {
+		this.anioAcademico = anio;
+		this.gradoCodigo = gradoCodigo;
+	}
+
 	public void lugarNacimiento(String pais, String departamento, String provincia, String distrito) {
 		this.paisNacimiento = pais;
 		this.departamentoNacimiento = departamento;

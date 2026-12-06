@@ -32,6 +32,13 @@ export const handlers = [
   ...horarioDocenteHandlers,
   ...horariosCoordinadorHandlers,
   ...reservasAmbienteHandlers,
+  // La inscripción propone el año del periodo de matrícula abierto: por defecto no hay ninguno.
+  http.get(`${env.API_URL}/configuracion/periodos-matricula`, () =>
+    HttpResponse.json({
+      data: [],
+      meta: { page: 1, size: 8, total: 0, totalPages: 0 },
+    }),
+  ),
   ...browserHandlers.filter(
     (h) => !horariosBrowserHandlers.includes(h) && h !== cruceHandler,
   ),

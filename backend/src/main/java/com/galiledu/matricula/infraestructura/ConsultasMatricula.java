@@ -244,18 +244,47 @@ public class ConsultasMatricula {
 	}
 
 	/**
-	 * Estudiantes activos inscritos para el año del periodo (su "año académico") que aún no tienen matrícula en él.
-	 * {@code texto} busca por nombre o documento.
+	 * Grado de cada estudiante para el periodo del año {@code :anio} (la regla de quién se matricula y en qué grado):
+	 * <ul>
+	 * <li>Nuevo: su ficha dice ese año → el grado de su ficha.</li>
+	 * <li>Continuador: su ficha dice el año anterior y quedó MATRICULADO en él → el grado siguiente (6.° de primaria
+	 * pasa a 1.° de secundaria). Quien cursó 5.° de secundaria egresa: no hay grado siguiente ({@code g} queda
+	 * vacío).</li>
+	 * <li>Inscrito sin matricular: su ficha dice un año anterior en el que nunca quedó MATRICULADO → el grado de su
+	 * ficha.</li>
+	 * </ul>
+	 * Se asume que el continuador aprueba: la matrícula del año siguiente se hace antes de cerrar el año en curso.
+	 */
+	private static final String GRADO_PARA_EL_PERIODO = """
+			FROM estudiantes.estudiante e
+			JOIN personas.persona p ON p.id = e.persona_id
+			JOIN configuracion.grado gf ON gf.codigo = e.grado_codigo
+			CROSS JOIN LATERAL (
+			    SELECT EXISTS (SELECT 1 FROM matricula.matricula mc
+			                   JOIN configuracion.anio_escolar ac ON ac.id = mc.anio_escolar_id
+			                   WHERE mc.estudiante_id = e.id AND ac.anio = e.anio_academico
+			                     AND mc.estado = 'MATRICULADO') AS cursado) x
+			CROSS JOIN LATERAL (SELECT x.cursado AND e.anio_academico = :anio - 1 AS continuador) c
+			LEFT JOIN configuracion.grado g ON g.orden = gf.orden + CASE WHEN c.continuador THEN 1 ELSE 0 END
+			""";
+
+	/** El estudiante puede matricularse en el periodo del año {@code :anio} (ver {@link #GRADO_PARA_EL_PERIODO}). */
+	private static final String HABILITADO_PARA_EL_PERIODO = """
+			(g.codigo IS NOT NULL AND (e.anio_academico = :anio
+			     OR (e.anio_academico < :anio AND (c.continuador OR NOT x.cursado))))""";
+
+	/**
+	 * Estudiantes activos que pueden matricularse en el año del periodo (nuevos, continuadores e inscritos que no se
+	 * matricularon) y aún no tienen matrícula en él, con el grado que les toca. {@code texto} busca por nombre o
+	 * documento.
 	 */
 	public List<EstudianteFila> estudiantesSinMatricula(int anio, UUID anioEscolarId, String texto, int limite) {
 		String patron = texto == null || texto.isBlank() ? null : "%" + texto.trim() + "%";
 		return jdbc.sql("""
 				SELECT e.id, concat_ws(' ', p.nombres, p.apellido_paterno, p.apellido_materno), p.numero_documento,
 				       g.codigo, g.nombre
-				FROM estudiantes.estudiante e
-				JOIN personas.persona p ON p.id = e.persona_id
-				JOIN configuracion.grado g ON g.codigo = e.grado_codigo
-				WHERE NOT e.eliminado AND e.estado = 'ACTIVO' AND e.anio_academico = :anio
+				""" + GRADO_PARA_EL_PERIODO + """
+				WHERE NOT e.eliminado AND e.estado = 'ACTIVO' AND """ + HABILITADO_PARA_EL_PERIODO + """
 				  AND NOT EXISTS (SELECT 1 FROM matricula.matricula m
 				                  WHERE m.estudiante_id = e.id AND m.anio_escolar_id = :anioEscolar)
 				  AND (CAST(:patron AS text) IS NULL
@@ -270,23 +299,45 @@ public class ConsultasMatricula {
 				.list();
 	}
 
-	/** El estudiante si está activo y no eliminado, con el año académico para el que se inscribió. */
-	public Optional<EstudianteParaMatricula> estudianteParaMatricula(UUID estudianteId) {
+	/**
+	 * El estudiante si está activo y no eliminado, con el grado que le toca en el periodo del año {@code anio} y si
+	 * puede matricularse en él (ver {@link #GRADO_PARA_EL_PERIODO}).
+	 */
+	public Optional<EstudianteParaMatricula> estudianteParaMatricula(UUID estudianteId, int anio) {
 		return jdbc.sql("""
 				SELECT e.id, concat_ws(' ', p.nombres, p.apellido_paterno, p.apellido_materno), p.numero_documento,
-				       g.codigo, g.nombre, e.anio_academico
-				FROM estudiantes.estudiante e
-				JOIN personas.persona p ON p.id = e.persona_id
-				JOIN configuracion.grado g ON g.codigo = e.grado_codigo
-				WHERE e.id = ? AND NOT e.eliminado AND e.estado = 'ACTIVO'""")
-				.param(estudianteId)
+				       g.codigo, g.nombre, e.anio_academico, """ + HABILITADO_PARA_EL_PERIODO + """
+				, c.continuador AND g.codigo IS NULL
+				""" + GRADO_PARA_EL_PERIODO + """
+				WHERE e.id = :id AND NOT e.eliminado AND e.estado = 'ACTIVO'""")
+				.param("id", estudianteId)
+				.param("anio", anio)
 				.query((rs, i) -> new EstudianteParaMatricula(rs.getObject(1, UUID.class), rs.getString(2),
-						rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6)))
+						rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6), rs.getBoolean(7),
+						rs.getBoolean(8)))
 				.optional();
 	}
 
+	/**
+	 * {@code gradoCodigo} y {@code grado} son los del periodo (null si egresa). {@code habilitado}: puede matricularse
+	 * en el periodo. {@code egresa}: cursó 5.° de secundaria el año anterior.
+	 */
 	public record EstudianteParaMatricula(UUID id, String nombre, String documento, String gradoCodigo, String grado,
-			int anioAcademico) {
+			int anioAcademico, boolean habilitado, boolean egresa) {
+	}
+
+	/** La matrícula que se acaba de confirmar: de qué estudiante es, de qué año y en qué grado. */
+	public record CursoMatriculado(UUID estudianteId, int anio, String gradoCodigo) {
+	}
+
+	public Optional<CursoMatriculado> cursoMatriculado(UUID matriculaId) {
+		return jdbc.sql("""
+				SELECT m.estudiante_id, a.anio, m.grado_codigo
+				FROM matricula.matricula m JOIN configuracion.anio_escolar a ON a.id = m.anio_escolar_id
+				WHERE m.id = ? AND m.estado = 'MATRICULADO'""")
+				.param(matriculaId)
+				.query((rs, i) -> new CursoMatriculado(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3)))
+				.optional();
 	}
 
 	public boolean tieneMatricula(UUID estudianteId, UUID anioEscolarId) {

@@ -61,10 +61,13 @@ const aniosAcademicos = opciones([String(anioActual), String(anioActual + 1)]);
 export const PasoEstudiante = ({
   form,
   bloquearGrado = false,
+  anioMatricula = null,
   alSalirDelDocumento,
 }: PasoProps & {
   /** "Editar" de un estudiante matriculado (ya pagó): no cambia de año, nivel ni grado. */
   bloquearGrado?: boolean;
+  /** Año del periodo de matrícula abierto (null si no hay): se ofrece y se avisa si se elige otro. */
+  anioMatricula?: number | null;
   /** Al salir del N.° de documento: el asistente consulta si ya existe un estudiante con ese documento. */
   alSalirDelDocumento?: () => void;
 }) => {
@@ -358,15 +361,28 @@ export const PasoEstudiante = ({
           <Select
             label="Año académico"
             disabled={bloquearGrado}
-            // Al editar, el año guardado se ofrece aunque ya no sea el en curso o el siguiente.
-            options={
-              anio && !aniosAcademicos.some((o) => o.value === anio)
-                ? [...opciones([anio]), ...aniosAcademicos]
-                : aniosAcademicos
-            }
+            // Al editar, el año guardado se ofrece aunque ya no sea el en curso o el siguiente; el del periodo de
+            // matrícula abierto también.
+            options={opciones(
+              [
+                ...new Set([
+                  ...(anio ? [anio] : []),
+                  ...aniosAcademicos.map((o) => o.value),
+                  ...(anioMatricula ? [String(anioMatricula)] : []),
+                ]),
+              ].sort(),
+            )}
             placeholder="Selecciona"
             registration={register('estudiante.anioAcademico')}
             error={errores?.anioAcademico}
+            hint={
+              !bloquearGrado &&
+              anioMatricula &&
+              anio &&
+              Number(anio) !== anioMatricula
+                ? `El periodo de matrícula abierto es el de ${anioMatricula}.`
+                : undefined
+            }
           />
           <Select
             label="Nivel"
