@@ -57,8 +57,22 @@ const grados: GradoConSecciones[] = [
 ];
 
 const docentes: DocenteElegible[] = [
-  { id: 'docente-1', nombre: 'María Fernández Ríos', esTutorEsteAnio: true },
-  { id: 'docente-2', nombre: 'Rosa Prueba', esTutorEsteAnio: false },
+  {
+    id: 'docente-1',
+    nombre: 'María Fernández Ríos',
+    codigo: 'U20260004',
+    documento: '70000004',
+    esTutorEsteAnio: true,
+    tutorDe: '1.° A de primaria',
+  },
+  {
+    id: 'docente-2',
+    nombre: 'Rosa Prueba',
+    codigo: 'U20260008',
+    documento: '80000001',
+    esTutorEsteAnio: false,
+    tutorDe: null,
+  },
 ];
 
 const administrativo = async () =>

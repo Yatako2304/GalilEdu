@@ -33,7 +33,7 @@ public class ConsultasCatalogo {
 	public record SeccionGrado(UUID id, String nombre, String tutor) {
 	}
 
-	public record Docente(UUID id, String nombre) {
+	public record Docente(UUID id, String nombre, String codigo, String documento) {
 	}
 
 	/** Códigos de grado en el orden del catálogo (PRI-1…PRI-6, SEC-1…SEC-5). */
@@ -105,7 +105,8 @@ public class ConsultasCatalogo {
 	/** Usuarios activos con rol Docente, por nombre. */
 	public List<Docente> docentes() {
 		return jdbc.sql("""
-				SELECT u.id, concat_ws(' ', p.nombres, p.apellido_paterno, p.apellido_materno) AS nombre
+				SELECT u.id, concat_ws(' ', p.nombres, p.apellido_paterno, p.apellido_materno) AS nombre,
+				       u.nombre_usuario AS codigo, p.numero_documento AS documento
 				FROM seguridad.usuario u
 				JOIN seguridad.usuario_rol r ON r.usuario_id = u.id AND r.rol_codigo = 'DOCENTE'
 				JOIN personas.persona p ON p.id = u.persona_id

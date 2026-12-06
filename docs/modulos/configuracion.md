@@ -109,6 +109,7 @@ La regla que impide modificar estos valores desde `fecha_inicio` se valida en `A
 
 **Datos de prueba** (`R__datos_prueba.sql`), con los valores de Figma:
 - 2026 ACTIVO (bimestral, III Bimestre en curso), con 10 secciones de secundaria (1.° a 5.°, A y B). María Fernández (`U20260004`) es la tutora de 1.° A.
+- **Demo local opcional** (`db/demo/R__demo_docentes.sql`, fuera de las pruebas de integración y del despliegue): 10 tutores (`U20268001`–`U20268010`, Docente + Tutor) y 25 docentes (`U20268011`–`U20268035`), con dos homónimos de María Fernández. Los tutores 1 a 9 quedan en las demás secciones de secundaria de 2026 y el 10 es cotutor de 1.° A. Se carga con `FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/datos-prueba,classpath:db/demo` (por ejemplo, en `backend/.env`).
 - Estructuras EH-PRI-26 y EH-SEC-26.
 - 2027 PLANIFICADO (trimestral), con la matrícula habilitada del 15/09 al 31/10/2026 y el tarifario en configuración (S/ 450 la matrícula y 10 pensiones de S/ 620).
 
@@ -134,7 +135,7 @@ La regla que impide modificar estos valores desde `fecha_inicio` se valida en `A
 | DELETE | `/configuracion/secciones/{id}` | Elimina (204) solo una sección sin matrículas ni cambios de sección; borra en cascada sus asignaciones de docentes por curso. 404; 409 si tiene historial (conviene inactivarla) o el año está CERRADO |
 | POST | `/configuracion/secciones/{id}/inactivar` | La sección deja de recibir matrículas y conserva a sus alumnos y su historial. 404; 409 si ya está inactiva o el año está CERRADO |
 | POST | `/configuracion/secciones/{id}/reactivar` | Vuelve a ACTIVA. 404; 409 si su tutor ya lo es de otra sección activa del año, si ya estaba activa o si el año está CERRADO |
-| GET | `/configuracion/secciones/tutores-disponibles?anioEscolarId=` | Docentes y tutores activos, con `esTutorEsteAnio` para quienes ya son tutores ese año. Alimenta los selectores del modal "Asignar tutor". 400 sin año |
+| GET | `/configuracion/secciones/tutores-disponibles?anioEscolarId=` | Docentes y tutores activos, con su `codigo` (usuario) y `documento`, `esTutorEsteAnio` para quienes ya son tutores ese año y `tutorDe` ("3.° A de secundaria", o null). Alimenta los selectores con buscador del modal "Asignar tutor" (plan de pruebas, filas 23 y 24). 400 sin año |
 | GET | `/configuracion/tarifarios?anioEscolarId=` | P19 del año: conceptos y montos, morosidad, calendario con total, `estado`, `existe`, `soloLectura` con su motivo y `calendarioDesactualizado`. Sin tarifario devuelve una propuesta (`existe = false`) con los valores del año anterior o vacíos. 404 si el año no existe |
 | POST | `/configuracion/tarifarios/{anioEscolarId}/confirmar` | Confirmar tarifario `{montoCuotaIngreso, montoMatricula, montoPension, diasGracia, recargoPorcentaje, topeRecargoPorcentaje}`: lo crea o lo actualiza y queda CONFIRMADO. 400 si un dato no es válido; 409 si es de solo lectura; 404 si el año no existe |
 | GET | `/configuracion/anios-escolares/{id}/estructuras-horarias` | CI-12: `{anioModificable, estructuras}`. Cada estructura trae código, descripción, nivel, `esPrincipal`, días lectivos, hora de entrada y de salida, bloques por día, duración, recesos y bloques por semana. 404 si el año no existe |

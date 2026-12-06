@@ -29,7 +29,8 @@ class DirectorioDocentesSqlIT extends PruebaIntegracion {
 		List<Docente> elegibles = directorioDocentes.elegiblesParaTutoria();
 
 		// María tiene los roles DOCENTE y TUTOR: aparece una sola vez. Los demás usuarios de prueba no son docentes.
-		assertThat(elegibles).containsExactly(new Docente(MARIA_FERNANDEZ, "María Fernández Ríos"));
+		assertThat(elegibles)
+				.containsExactly(new Docente(MARIA_FERNANDEZ, "María Fernández Ríos", "U20260004", "70000004"));
 	}
 
 	@DisplayName("Devuelve el nombre completo de cada usuario pedido sea cual sea su estado")

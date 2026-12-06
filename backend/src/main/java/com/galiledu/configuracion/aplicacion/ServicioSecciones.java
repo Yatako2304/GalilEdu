@@ -105,17 +105,23 @@ public class ServicioSecciones {
 	@Transactional(readOnly = true)
 	public List<DocenteElegible> listarDocentesElegibles(UUID anioId) {
 		obtenerAnio(anioId);
-		Set<UUID> tutorIdsDelAnio = new HashSet<>();
+		Map<String, Grado> gradosPorCodigo = consultasSecciones.grados().stream()
+				.collect(Collectors.toMap(Grado::codigo, grado -> grado));
+		// Un docente es tutor de una sola sección activa por año: basta un mapa tutor → sección.
+		Map<UUID, String> seccionDeTutoriaPorTutorId = new HashMap<>();
 		for (Seccion seccion : seccionRepositorio.findByAnioEscolarIdAndEstado(anioId, EstadoSeccion.ACTIVA)) {
 			if (seccion.getTutorId() != null) {
-				tutorIdsDelAnio.add(seccion.getTutorId());
+				Grado grado = gradosPorCodigo.get(seccion.getGradoCodigo());
+				seccionDeTutoriaPorTutorId.put(seccion.getTutorId(), grado.etiquetaDe(seccion.getNombre()) + " de "
+						+ grado.nivel().toLowerCase(Locale.ROOT));
 			}
 		}
 
 		List<DocenteElegible> docentesElegibles = new ArrayList<>();
 		for (DirectorioDocentes.Docente docente : directorioDocentes.elegiblesParaTutoria()) {
-			boolean yaEsTutor = tutorIdsDelAnio.contains(docente.id());
-			docentesElegibles.add(new DocenteElegible(docente.id(), docente.nombre(), yaEsTutor));
+			String tutorDe = seccionDeTutoriaPorTutorId.get(docente.id());
+			docentesElegibles.add(new DocenteElegible(docente.id(), docente.nombre(), docente.codigo(),
+					docente.documento(), tutorDe != null, tutorDe));
 		}
 		return docentesElegibles;
 	}

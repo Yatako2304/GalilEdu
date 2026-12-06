@@ -260,6 +260,18 @@ class PlanEvaluacionIT extends PruebaIntegracion {
 
 	// ---------- Docentes ----------
 
+	@DisplayName("Lista los docentes activos con su usuario y documento para buscarlos")
+	@Test
+	void listaLosDocentesActivosConSuUsuarioYDocumentoParaBuscarlos() throws Exception {
+		mvc.perform(conToken(get("/planes-evaluacion/docentes"), personal))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(1))
+				.andExpect(jsonPath("$[0].id").value(MARIA_FERNANDEZ))
+				.andExpect(jsonPath("$[0].nombre").value("María Fernández Ríos"))
+				.andExpect(jsonPath("$[0].codigo").value("U20260004"))
+				.andExpect(jsonPath("$[0].documento").value("70000004"));
+	}
+
 	@DisplayName("Asigna docentes por sección")
 	@Test
 	void asignaDocentesPorSeccion() throws Exception {

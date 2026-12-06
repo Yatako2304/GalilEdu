@@ -17,6 +17,24 @@ export type SelectOption = {
   value: string | number;
   /** Se ve, pero no se puede elegir (por ejemplo, un docente que ya es tutor de otra sección). */
   disabled?: boolean;
+  /** Segunda línea, más tenue, de la opción en la lista (por ejemplo, "U20260004 · DNI 70000004"). El buscador la lee. */
+  detalle?: string;
+};
+
+/** Minúsculas y sin tildes: "María" y "maria" son lo mismo para el buscador. */
+const normalizar = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** Una opción coincide si contiene cada palabra buscada, en cualquier orden, en su texto o su detalle. */
+const coincide = (opcion: SelectOption, busqueda: string) => {
+  const palabras = normalizar(busqueda).split(/\s+/).filter(Boolean);
+  const texto = normalizar(
+    `${typeof opcion.label === 'string' ? opcion.label : ''} ${opcion.detalle ?? ''}`,
+  );
+  return palabras.every((palabra) => texto.includes(palabra));
 };
 
 type SelectFieldProps = FieldWrapperPassThroughProps &
@@ -25,6 +43,11 @@ type SelectFieldProps = FieldWrapperPassThroughProps &
     placeholder?: string;
     /** Campo opcional: agrega el placeholder como primera opción para poder volver a "sin valor". */
     vaciable?: boolean;
+    /**
+     * Para listas largas (por ejemplo, docentes): al abrirse, el campo se vuelve un buscador que filtra las opciones
+     * por su texto y su detalle, sin tildes ni mayúsculas. El texto es el placeholder del buscador.
+     */
+    buscable?: string;
     className?: string;
     wrapperClassName?: string;
     registration?: Partial<UseFormRegisterReturn>;
@@ -68,6 +91,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
       wrapperClassName,
       placeholder,
       vaciable,
+      buscable,
       registration,
       disabled,
       ...props
@@ -75,10 +99,16 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
     ref,
   ) => {
     // En la lista visible, "sin valor" va primero y es elegible; el valor vacío no es una opción real.
-    const items: SelectOption[] =
+    const todas: SelectOption[] =
       vaciable && placeholder
         ? [{ label: placeholder, value: '' }, ...options]
         : options;
+    const [busqueda, setBusqueda] = React.useState('');
+    // Con buscador, la lista muestra solo lo que coincide; los índices (`activo`) son de esta lista filtrada.
+    const items = busqueda
+      ? todas.filter((opcion) => coincide(opcion, busqueda))
+      : todas;
+    const buscador = React.useRef<HTMLInputElement>(null);
     // Controlado y sin valor: `value` existe y no corresponde a ninguna opción (por ejemplo, '').
     const sinValor =
       props.value !== undefined &&
@@ -92,6 +122,15 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
     const [activo, setActivo] = React.useState(0);
     const [valor, setValor] = React.useState('');
     const [posicion, setPosicion] = React.useState<PosicionLista | null>(null);
+
+    // Al cerrar se borra la búsqueda y, si el buscador tenía el foco, vuelve al campo.
+    const cerrar = React.useCallback((devolverFoco = true) => {
+      const conFoco = document.activeElement === buscador.current;
+      setAbierto(false);
+      setBusqueda('');
+      if (devolverFoco && conFoco)
+        requestAnimationFrame(() => boton.current?.focus());
+    }, []);
 
     // El valor puede cambiar por fuera (reset, setValue, prop `value`): se lee del <select> en cada render.
     // Va sin dependencias a propósito; el if evita el bucle.
@@ -151,11 +190,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
           !contenedor.current?.contains(destino) &&
           !lista.current?.contains(destino)
         )
-          setAbierto(false);
+          cerrar(false);
       };
       document.addEventListener('mousedown', alClickFuera);
       return () => document.removeEventListener('mousedown', alClickFuera);
-    }, [abierto]);
+    }, [abierto, cerrar]);
 
     // La lista cuelga del <body>, fuera de un modal de Radix, que bloquea la rueda y el gesto táctil fuera de él (así
     // la página de atrás no se mueve). Sin esto la lista no se podría desplazar dentro de un modal: sus eventos de
@@ -182,9 +221,12 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
 
     const elegido = options.find((o) => String(o.value) === valor);
 
-    const abrir = () => {
+    const abrir = (textoInicial = '') => {
       if (disabled) return;
-      const i = items.findIndex((o) => String(o.value) === valor);
+      const i = textoInicial
+        ? 0
+        : todas.findIndex((o) => String(o.value) === valor);
+      setBusqueda(textoInicial);
       setActivo(i < 0 ? 0 : i);
       setAbierto(true);
     };
@@ -198,8 +240,28 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
         select.dispatchEvent(new Event('change', { bubbles: true }));
         setValor(select.value);
       }
-      setAbierto(false);
+      cerrar();
     };
+
+    // El buscador ocupa el lugar del botón: recibe el foco apenas aparece.
+    const conBuscador = abierto && !!buscable;
+    React.useLayoutEffect(() => {
+      if (conBuscador) buscador.current?.focus();
+    }, [conBuscador]);
+
+    // Escape cierra solo la lista. Se escucha en la captura de `window`, antes que un modal de Radix (que escucha en
+    // `document`), para que no cierre también el modal.
+    React.useEffect(() => {
+      if (!abierto) return;
+      const alEscape = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        e.stopPropagation();
+        e.preventDefault();
+        cerrar();
+      };
+      window.addEventListener('keydown', alEscape, true);
+      return () => window.removeEventListener('keydown', alEscape, true);
+    }, [abierto, cerrar]);
 
     // La opción habilitada más cercana en esa dirección; si no hay, se queda donde está.
     const vecina = (desde: number, paso: 1 | -1) => {
@@ -214,6 +276,16 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
         if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
           e.preventDefault();
           abrir();
+        } else if (
+          buscable &&
+          e.key.length === 1 &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey
+        ) {
+          // Escribir sobre el campo cerrado abre el buscador con esa letra.
+          e.preventDefault();
+          abrir(e.key);
         }
         return;
       }
@@ -223,11 +295,12 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setActivo((i) => vecina(i, -1));
-      } else if (e.key === 'Enter' || e.key === ' ') {
+      } else if (e.key === 'Enter' || (e.key === ' ' && !conBuscador)) {
+        // Con buscador, el espacio se escribe: solo Enter elige.
         e.preventDefault();
         if (items[activo]) elegir(items[activo]);
-      } else if (e.key === 'Escape' || e.key === 'Tab') {
-        setAbierto(false);
+      } else if (e.key === 'Tab') {
+        cerrar(false);
       }
     };
 
@@ -257,16 +330,55 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
               </option>
             ))}
           </select>
+          {conBuscador && (
+            // Va dentro del campo (no en la lista flotante): un modal de Radix devuelve el foco a su contenido si se
+            // va a un elemento fuera de él.
+            <input
+              ref={buscador}
+              type="text"
+              role="combobox"
+              aria-label={buscable}
+              aria-autocomplete="list"
+              aria-expanded
+              aria-controls={id}
+              aria-activedescendant={
+                items[activo] ? `${id}-${activo}` : undefined
+              }
+              autoComplete="off"
+              placeholder={buscable}
+              value={busqueda}
+              onChange={(e) => {
+                const texto = e.target.value;
+                const filtradas = texto
+                  ? todas.filter((opcion) => coincide(opcion, texto))
+                  : todas;
+                setBusqueda(texto);
+                setActivo(
+                  Math.max(
+                    0,
+                    filtradas.findIndex((o) => !o.disabled),
+                  ),
+                );
+              }}
+              onKeyDown={alTeclear}
+              className={cn(
+                fieldClassName(!!error),
+                'absolute inset-x-0 top-0 h-11 border-stroke-focus pr-10 ring-2 ring-deep-blue-100',
+              )}
+            />
+          )}
           <button
             ref={boton}
             type="button"
             disabled={disabled}
+            tabIndex={conBuscador ? -1 : undefined}
+            aria-hidden={conBuscador || undefined}
             role="combobox"
             aria-haspopup="listbox"
             aria-expanded={abierto}
             aria-controls={abierto ? id : undefined}
             aria-activedescendant={abierto ? `${id}-${activo}` : undefined}
-            onClick={() => (abierto ? setAbierto(false) : abrir())}
+            onClick={() => (abierto ? cerrar() : abrir())}
             onKeyDown={alTeclear}
             // react-hook-form busca el campo por el name del destino: va el <select> nativo, no el botón.
             onBlur={() =>
@@ -335,7 +447,14 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
                           'bg-surface-primary-hover text-content-primary',
                       )}
                     >
-                      <span className="min-w-0 flex-1">{opcion.label}</span>
+                      <span className="min-w-0 flex-1">
+                        {opcion.label}
+                        {opcion.detalle && (
+                          <span className="mt-0.5 block text-body-3 text-content-tertiary">
+                            {opcion.detalle}
+                          </span>
+                        )}
+                      </span>
                       {seleccionada && (
                         <Check
                           className="size-4 shrink-0 text-content-accent-primary"
@@ -345,6 +464,14 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
                     </li>
                   );
                 })}
+                {items.length === 0 && (
+                  <li
+                    role="presentation"
+                    className="px-2 py-3 text-body-3 text-content-tertiary"
+                  >
+                    Ninguna opción coincide con «{busqueda}».
+                  </li>
+                )}
               </ul>,
               document.body,
             )}

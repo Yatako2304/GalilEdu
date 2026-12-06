@@ -28,15 +28,34 @@ import { gradosDeEjemplo, seccion } from './datos';
 const API = env.API_URL;
 
 // 1.° A (PRI-1) es de Rosa Huamán; Jorge Salas ya es tutor de 1.° B; Milagros no es tutora de ninguna.
+const docente = (
+  id: string,
+  nombre: string,
+  codigo: string,
+  tutorDe: string | null,
+): DocenteElegible => ({
+  id,
+  nombre,
+  codigo,
+  documento: codigo.replace('U2026', '7'),
+  esTutorEsteAnio: tutorDe !== null,
+  tutorDe,
+});
 const DOCENTES: DocenteElegible[] = [
-  { id: 'tutor-PRI-1-A', nombre: 'Rosa Huamán Quispe', esTutorEsteAnio: true },
-  { id: 'tutor-PRI-1-B', nombre: 'Jorge Salas Medina', esTutorEsteAnio: true },
-  {
-    id: 'cotutor-PRI-1-A',
-    nombre: 'Silvia Herrera Luna',
-    esTutorEsteAnio: false,
-  },
-  { id: 'doc-libre', nombre: 'Milagros Chávez Pinto', esTutorEsteAnio: false },
+  docente(
+    'tutor-PRI-1-A',
+    'Rosa Huamán Quispe',
+    'U20260011',
+    '1.° A de primaria',
+  ),
+  docente(
+    'tutor-PRI-1-B',
+    'Jorge Salas Medina',
+    'U20260012',
+    '1.° B de primaria',
+  ),
+  docente('cotutor-PRI-1-A', 'Silvia Herrera Luna', 'U20260013', null),
+  docente('doc-libre', 'Milagros Chávez Pinto', 'U20260014', null),
 ];
 
 const anio = (estado: EstadoAnioEscolar): AnioEscolarDetalle => ({
@@ -125,6 +144,10 @@ const abrirMenu = async (opcion: RegExp) => {
 const combos = (dialogo: HTMLElement) =>
   within(dialogo).getAllByRole('combobox', { expanded: false });
 
+/** El nombre de la opción, sin su detalle (usuario, documento y sección de la que ya es tutor). */
+const nombre = (opcion: HTMLElement) =>
+  opcion.querySelector('span')?.firstChild?.textContent;
+
 const opcionesDe = async (combo: HTMLElement) => {
   await userEvent.click(combo);
   return within(screen.getByRole('listbox')).getAllByRole('option');
@@ -189,7 +212,7 @@ describe('Asignar tutor', () => {
 
     const estado = Object.fromEntries(
       opciones.map((o) => [
-        o.textContent,
+        nombre(o),
         o.getAttribute('aria-disabled') === 'true',
       ]),
     );
@@ -208,13 +231,14 @@ describe('Asignar tutor', () => {
 
     const opciones = await opcionesDe(combos(dialogo)[0]);
     await userEvent.click(
-      opciones.find((o) => o.textContent === 'Jorge Salas Medina')!,
+      opciones.find((o) => nombre(o) === 'Jorge Salas Medina')!,
     );
 
     // La lista sigue abierta y el campo conserva a Rosa.
-    expect(
-      within(dialogo).getAllByRole('combobox', { expanded: true })[0],
-    ).toHaveTextContent('Rosa Huamán Quispe');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(within(dialogo).getByLabelText('Tutor *')).toHaveValue(
+      'tutor-PRI-1-A',
+    );
   });
 
   test('el cotutor ofrece "Sin cotutor" y no deja elegir al tutor', async () => {
@@ -224,7 +248,7 @@ describe('Asignar tutor', () => {
 
     const opciones = await opcionesDe(combos(dialogo)[1]);
 
-    expect(opciones.map((o) => o.textContent)).toEqual([
+    expect(opciones.map(nombre)).toEqual([
       'Sin cotutor',
       'Rosa Huamán Quispe',
       'Jorge Salas Medina',
@@ -236,6 +260,33 @@ describe('Asignar tutor', () => {
     expect(opciones[2]).not.toHaveAttribute('aria-disabled');
   });
 
+  // Plan de pruebas, filas 23 y 24: con muchos docentes el combo necesita buscador.
+  test('el tutor se busca por nombre o usuario y cada opción dice de qué sección ya es tutor', async () => {
+    await mostrar();
+    const dialogo = await abrirMenu(/Asignar tutor/);
+    await within(dialogo).findByLabelText('Tutor *');
+
+    const opciones = await opcionesDe(combos(dialogo)[0]);
+    expect(opciones[1]).toHaveTextContent(
+      'U20260012 · Doc. 70012 · Tutor de 1.° B de primaria',
+    );
+    expect(opciones[3]).toHaveTextContent('U20260014 · Doc. 70014');
+
+    const buscador = within(dialogo).getByRole('combobox', {
+      name: 'Buscar por nombre, usuario o documento',
+    });
+    await userEvent.type(buscador, 'milagros');
+    expect(
+      within(screen.getByRole('listbox')).getAllByRole('option').map(nombre),
+    ).toEqual(['Milagros Chávez Pinto']);
+
+    await userEvent.clear(buscador);
+    await userEvent.type(buscador, 'U20260013{Enter}');
+    expect(within(dialogo).getByLabelText('Tutor *')).toHaveValue(
+      'cotutor-PRI-1-A',
+    );
+  });
+
   test('guarda el tutor y el cotutor elegidos, avisa y cierra', async () => {
     const registro = await mostrar();
     const dialogo = await abrirMenu(/Asignar tutor/);
@@ -243,12 +294,10 @@ describe('Asignar tutor', () => {
 
     const tutores = await opcionesDe(combos(dialogo)[0]);
     await userEvent.click(
-      tutores.find((o) => o.textContent === 'Milagros Chávez Pinto')!,
+      tutores.find((o) => nombre(o) === 'Milagros Chávez Pinto')!,
     );
     const cotutores = await opcionesDe(combos(dialogo)[1]);
-    await userEvent.click(
-      cotutores.find((o) => o.textContent === 'Sin cotutor')!,
-    );
+    await userEvent.click(cotutores.find((o) => nombre(o) === 'Sin cotutor')!);
     await userEvent.click(
       within(dialogo).getByRole('button', { name: 'Guardar' }),
     );

@@ -61,9 +61,11 @@ public final class DtosSecciones {
 
 	/**
 	 * Opción de los selectores del "Modal - Asignar tutor": un docente o tutor activo. {@code esTutorEsteAnio} dice si
-	 * ya es tutor de una sección activa del año.
+	 * ya es tutor de una sección activa del año y {@code tutorDe}, de cuál ("3.° A de secundaria"; null si no lo es).
+	 * {@code codigo} (el usuario) y {@code documento} sirven para buscarlo y distinguir a dos docentes homónimos.
 	 */
-	public record DocenteElegible(UUID id, String nombre, boolean esTutorEsteAnio) {
+	public record DocenteElegible(UUID id, String nombre, String codigo, String documento, boolean esTutorEsteAnio,
+			String tutorDe) {
 	}
 
 	/**
