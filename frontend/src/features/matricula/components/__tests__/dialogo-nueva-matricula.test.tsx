@@ -85,7 +85,9 @@ const servir = (
     };
   });
   server.use(
-    http.get(`${API}/estudiantes`, () => HttpResponse.json([CAMILA])),
+    http.get(`${API}/estudiantes`, () =>
+      HttpResponse.json({ estudiantes: [CAMILA], total: 1 }),
+    ),
     http.get(`${API}/estudiantes/e-camila/preparacion`, () =>
       HttpResponse.json(prep),
     ),
@@ -115,6 +117,49 @@ test('se llama "Nueva matrícula" y empieza buscando al alumno', async () => {
   expect(await screen.findByText('Camila Torres Huamán')).toBeVisible();
   expect(screen.getByText('DNI 77894512 · 3.° de secundaria')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+});
+
+test('si hay más alumnos de los que lista, dice cuántos son y pide buscar', async () => {
+  servir();
+  server.use(
+    http.get(`${API}/estudiantes`, ({ request }) => {
+      const texto = new URL(request.url).searchParams.get('texto');
+      return HttpResponse.json(
+        texto
+          ? { estudiantes: [CAMILA], total: 3 }
+          : { estudiantes: [CAMILA], total: 312 },
+      );
+    }),
+  );
+  await renderApp(
+    <DialogoNuevaMatricula periodoId="periodo-2027" onCerrar={vi.fn()} />,
+  );
+
+  expect(
+    await screen.findByText(
+      'Mostrando 1 de 312. Escribe un nombre o DNI para encontrar al alumno.',
+    ),
+  ).toBeVisible();
+
+  await userEvent.type(
+    screen.getByLabelText('Buscar estudiante por nombre o DNI'),
+    'Camila',
+  );
+  expect(
+    await screen.findByText(
+      'Mostrando 1 de 3. Escribe más del nombre o el DNI completo para acotar.',
+    ),
+  ).toBeVisible();
+});
+
+test('si lista a todos, no avisa nada', async () => {
+  servir();
+  await renderApp(
+    <DialogoNuevaMatricula periodoId="periodo-2027" onCerrar={vi.fn()} />,
+  );
+
+  expect(await screen.findByText('Camila Torres Huamán')).toBeVisible();
+  expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument();
 });
 
 test('al elegirlo muestra sus datos, su sección y los documentos pendientes', async () => {
@@ -292,7 +337,9 @@ test('sin vacantes en el grado avisa y no deja guardar', async () => {
 test('al reabrir el modal vuelve a consultar y ya propone la sección recién creada', async () => {
   let prep = preparacion({ seccion: null });
   server.use(
-    http.get(`${API}/estudiantes`, () => HttpResponse.json([CAMILA])),
+    http.get(`${API}/estudiantes`, () =>
+      HttpResponse.json({ estudiantes: [CAMILA], total: 1 }),
+    ),
     http.get(`${API}/estudiantes/e-camila/preparacion`, () =>
       HttpResponse.json(prep),
     ),

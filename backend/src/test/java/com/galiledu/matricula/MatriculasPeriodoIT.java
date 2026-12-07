@@ -229,13 +229,33 @@ class MatriculasPeriodoIT extends PruebaIntegracion {
 				conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "camila prueba"),
 						token))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].nombre").value("Camila Prueba"))
-				.andExpect(jsonPath("$[0].grado").value("3.° de secundaria"));
+				.andExpect(jsonPath("$.estudiantes", hasSize(1)))
+				.andExpect(jsonPath("$.estudiantes[0].nombre").value("Camila Prueba"))
+				.andExpect(jsonPath("$.estudiantes[0].grado").value("3.° de secundaria"));
 		// Mateo ya tiene matrícula en 2027: no se ofrece.
 		mvc.perform(conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "Mateo"),
 				token))
-				.andExpect(jsonPath("$", empty()));
+				.andExpect(jsonPath("$.estudiantes", empty()))
+				.andExpect(jsonPath("$.total").value(0));
+	}
+
+	@DisplayName("El buscador lista hasta 50 alumnos y dice cuántos coinciden en total")
+	@Test
+	void elBuscadorListaHasta50YDiceCuantosCoinciden() throws Exception {
+		for (int i = 1; i <= 51; i++) {
+			candidato("SEC-2", "Masivo%02d".formatted(i));
+		}
+		String token = token(PERSONAL_ADMINISTRATIVO);
+
+		mvc.perform(conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "Masivo"),
+				token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.estudiantes", hasSize(50)))
+				.andExpect(jsonPath("$.total").value(51));
+		mvc.perform(conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "Masivo51"),
+				token))
+				.andExpect(jsonPath("$.estudiantes", hasSize(1)))
+				.andExpect(jsonPath("$.total").value(1));
 	}
 
 	@DisplayName("Al elegir al alumno muestra sus datos la sección y los documentos")
@@ -314,7 +334,7 @@ class MatriculasPeriodoIT extends PruebaIntegracion {
 		mvc.perform(
 				conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "camila prueba"),
 						token))
-				.andExpect(jsonPath("$", empty()));
+				.andExpect(jsonPath("$.estudiantes", empty()));
 	}
 
 	@DisplayName("Sin documentos también se guarda")
@@ -406,7 +426,7 @@ class MatriculasPeriodoIT extends PruebaIntegracion {
 		mvc.perform(
 				conToken(get("/matricula/periodos/{id}/estudiantes", periodoDe(2027)).param("texto", "camila prueba"),
 						token(PERSONAL_ADMINISTRATIVO)))
-				.andExpect(jsonPath("$", not(empty())));
+				.andExpect(jsonPath("$.estudiantes", not(empty())));
 	}
 
 	@DisplayName("Solo el personal administrativo lo ve")

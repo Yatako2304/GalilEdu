@@ -275,14 +275,16 @@ public class ConsultasMatricula {
 
 	/**
 	 * Estudiantes activos que pueden matricularse en el año del periodo (nuevos, continuadores e inscritos que no se
-	 * matricularon) y aún no tienen matrícula en él, con el grado que les toca. {@code texto} busca por nombre o
-	 * documento.
+	 * matricularon) y aún no tienen matrícula en él, con el grado que les toca: los primeros {@code limite} y el total
+	 * (de la misma consulta, con {@code count(*) OVER ()}). {@code texto} busca por nombre o documento.
 	 */
-	public List<EstudianteFila> estudiantesSinMatricula(int anio, UUID anioEscolarId, String texto, int limite) {
+	public PaginaFilas<EstudianteFila> estudiantesSinMatricula(int anio, UUID anioEscolarId, String texto,
+			int limite) {
 		String patron = texto == null || texto.isBlank() ? null : "%" + texto.trim() + "%";
-		return jdbc.sql("""
+		long[] total = {0};
+		List<EstudianteFila> filas = jdbc.sql("""
 				SELECT e.id, concat_ws(' ', p.nombres, p.apellido_paterno, p.apellido_materno), p.numero_documento,
-				       g.codigo, g.nombre
+				       g.codigo, g.nombre, count(*) OVER () AS total
 				""" + GRADO_PARA_EL_PERIODO + """
 				WHERE NOT e.eliminado AND e.estado = 'ACTIVO' AND """ + HABILITADO_PARA_EL_PERIODO + """
 				  AND NOT EXISTS (SELECT 1 FROM matricula.matricula m
@@ -294,9 +296,13 @@ public class ConsultasMatricula {
 				LIMIT :limite""")
 				.param("anio", anio).param("anioEscolar", anioEscolarId).param("patron", patron)
 				.param("limite", limite)
-				.query((rs, i) -> new EstudianteFila(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
-						rs.getString(4), rs.getString(5)))
+				.query((rs, i) -> {
+					total[0] = rs.getLong(6);
+					return new EstudianteFila(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
+							rs.getString(4), rs.getString(5));
+				})
 				.list();
+		return new PaginaFilas<>(filas, total[0]);
 	}
 
 	/**

@@ -38,7 +38,9 @@ const servir = (datos: PeriodoMatriculas) =>
         meta: { page: 1, size: 10, total: 0, totalPages: 0 },
       }),
     ),
-    http.get(`${API}/estudiantes`, () => HttpResponse.json([])),
+    http.get(`${API}/estudiantes`, () =>
+      HttpResponse.json({ estudiantes: [], total: 0 }),
+    ),
   );
 
 const mostrar = () =>

@@ -24,6 +24,7 @@ import com.galiledu.configuracion.aplicacion.ServicioSecciones;
 import com.galiledu.configuracion.dominio.EstadoVisiblePeriodoMatricula;
 import com.galiledu.matricula.aplicacion.DtosMatricula.ArchivoMatricula;
 import com.galiledu.matricula.aplicacion.DtosMatricula.ArchivoParaVer;
+import com.galiledu.matricula.aplicacion.DtosMatricula.BusquedaEstudiantes;
 import com.galiledu.matricula.aplicacion.DtosMatricula.DocumentoPedido;
 import com.galiledu.matricula.aplicacion.DtosMatricula.EstudianteSinMatricula;
 import com.galiledu.matricula.aplicacion.DtosMatricula.FilaMatriculaPeriodo;
@@ -94,16 +95,21 @@ public class ServicioMatriculasPeriodo {
 						f.actualizadoEn()));
 	}
 
+	/** Cuántos alumnos lista "Nueva matrícula" a la vez; con más, avisa cuántos hay y pide buscar. */
+	public static final int LIMITE_BUSQUEDA = 50;
+
 	/**
 	 * Buscador de "Nueva matrícula": quienes pueden matricularse en el año del periodo (nuevos, continuadores con el
 	 * grado siguiente e inscritos que no se matricularon) y todavía no tienen matrícula en él.
 	 */
 	@Transactional(readOnly = true)
-	public List<EstudianteSinMatricula> buscarEstudiantes(UUID periodoId, String texto) {
+	public BusquedaEstudiantes buscarEstudiantes(UUID periodoId, String texto) {
 		PeriodoPorId periodo = buscar(periodoId);
-		return consultas.estudiantesSinMatricula(periodo.anio(), periodo.anioEscolarId(), texto, 8).stream()
+		var pagina = consultas.estudiantesSinMatricula(periodo.anio(), periodo.anioEscolarId(), texto,
+				LIMITE_BUSQUEDA);
+		return new BusquedaEstudiantes(pagina.filas().stream()
 				.map(e -> new EstudianteSinMatricula(e.id(), e.nombre(), e.documento(), e.gradoCodigo(), e.grado()))
-				.toList();
+				.toList(), pagina.total());
 	}
 
 	/** Lo que muestra el modal al elegir al alumno: sus datos, la sección que se le asignaría y los documentos. */

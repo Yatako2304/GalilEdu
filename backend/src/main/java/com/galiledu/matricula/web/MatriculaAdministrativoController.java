@@ -3,7 +3,6 @@ package com.galiledu.matricula.web;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,7 +26,7 @@ import com.galiledu.compartido.web.ExcepcionNegocio;
 import com.galiledu.compartido.web.Pagina;
 import com.galiledu.matricula.aplicacion.DtosMatricula.ArchivoMatricula;
 import com.galiledu.matricula.aplicacion.DtosMatricula.ArchivoParaVer;
-import com.galiledu.matricula.aplicacion.DtosMatricula.EstudianteSinMatricula;
+import com.galiledu.matricula.aplicacion.DtosMatricula.BusquedaEstudiantes;
 import com.galiledu.matricula.aplicacion.DtosMatricula.FilaMatriculaPeriodo;
 import com.galiledu.matricula.aplicacion.DtosMatricula.MatriculaCreada;
 import com.galiledu.matricula.aplicacion.DtosMatricula.PeriodoMatriculas;
@@ -73,9 +72,12 @@ public class MatriculaAdministrativoController {
 		return servicio.listar(periodoId, texto, grado, estado, orden, "desc".equalsIgnoreCase(direccion), page, size);
 	}
 
-	/** GET /api/matricula/periodos/{periodoId}/estudiantes?texto= · buscador de "Nueva matrícula" (hasta 8). */
+	/**
+	 * GET /api/matricula/periodos/{periodoId}/estudiantes?texto= · buscador de "Nueva matrícula": los primeros 50
+	 * ({@code estudiantes}) y cuántos coinciden ({@code total}).
+	 */
 	@GetMapping("/{periodoId}/estudiantes")
-	public List<EstudianteSinMatricula> estudiantes(@PathVariable UUID periodoId,
+	public BusquedaEstudiantes estudiantes(@PathVariable UUID periodoId,
 			@RequestParam(required = false) String texto) {
 		return servicio.buscarEstudiantes(periodoId, texto);
 	}
