@@ -13,11 +13,11 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Matrícula](#matrícula) | 125 | 62 | 187 |
 | [Pagos y descuentos](#pagos-y-descuentos) | 103 | 53 | 156 |
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
-| [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 649 | 506 | 1155 |
+| [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 661 | 515 | 1176 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
 | [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 349 | 140 | 489 |
-| [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 228 | 237 |
-| **Total** | **1754** | **1298** | **3052** |
+| [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 232 | 241 |
+| **Total** | **1766** | **1311** | **3077** |
 
 Cómo correrlas:
 
@@ -1854,7 +1854,7 @@ cd frontend && npm test
 
 ## Configuración (año escolar, periodos, secciones, tarifario)
 
-649 pruebas de backend y 506 de frontend.
+661 pruebas de backend y 515 de frontend.
 
 ### Backend
 
@@ -2116,7 +2116,7 @@ cd frontend && npm test
 - Editar un período que no existe da404
 - Solo el personal administrativo edita períodos
 
-#### Período matrícula (configuración) · integración (23)
+#### Período matrícula (configuración) · integración (25)
 
 `backend/src/test/java/com/galiledu/configuracion/PeriodoMatriculaIT.java`
 
@@ -2137,6 +2137,8 @@ cd frontend && npm test
 - Elimina un período programado sin matrículas
 - No se elimina un período programado si el año ya tiene matrículas
 - Un período abierto no se elimina y uno inexistente da404
+- Un período abierto cambia solo sus vacantes; uno cerrado da409
+- Terminar un período abierto lo cierra ahora; uno cerrado da409 y uno inexistente da404
 - Sube descarga y quita la plantilla de un documento
 - Una plantilla inválida da400 y no se guarda
 - La plantilla de un período abierto solo se descarga
@@ -2312,7 +2314,7 @@ cd frontend && npm test
 - La vista previa no mira el estado del año ni los planes
 - La vista previa de un año que no existe da404
 
-#### Servicio período matrícula · integración (32)
+#### Servicio período matrícula · integración (37)
 
 `backend/src/test/java/com/galiledu/configuracion/ServicioPeriodoMatriculaIT.java`
 
@@ -2343,6 +2345,11 @@ cd frontend && npm test
 - No se elimina un período programado si el año ya tiene matrículas
 - Una matrícula anulada también impide eliminar
 - Un período abierto o cerrado no se elimina
+- Un período abierto cambia solo sus vacantes, con las mismas reglas
+- Una vacante inválida de un período abierto no cambia ninguna
+- Las vacantes de un período cerrado no se cambian
+- Terminar un período abierto adelanta su cierre a ahora, lo deja cerrado y permite crear otro
+- Solo se termina un período abierto
 - Sube reemplaza y quita la plantilla de un documento de un período programado
 - La plantilla solo admite pdf docx jpg o png de hasta10 mb
 - La plantilla solo se cambia con el período programado pero se descarga siempre
@@ -2584,7 +2591,7 @@ cd frontend && npm test
 - Editar con datos invalidos no cambia nada
 - Marcar y desmarcar como principal
 
-#### Período matrícula (dominio) · unitaria (25)
+#### Período matrícula (dominio) · unitaria (30)
 
 `backend/src/test/java/com/galiledu/configuracion/dominio/PeriodoMatriculaTests.java`
 
@@ -2599,7 +2606,8 @@ cd frontend && npm test
 - Un habilitado que ya vencio se detecta para marcarlo cerrado
 - La fecha y la hora de inicio y cierre son obligatorias
 - El cierre debe ser posterior al inicio
-- El inicio no puede ser anterior a ahora
+- El inicio no puede ser de un día anterior a hoy
+- El inicio puede ser hoy a una hora que ya pasó, en hora de Lima
 - El nombre del documento es obligatorio
 - El nombre admite hasta100 caracteres
 - La descripción es opcional y admite hasta100 caracteres
@@ -2612,6 +2620,10 @@ cd frontend && npm test
 - Editar con datos invalidos no cambia nada
 - Un período abierto no se edita ni se elimina
 - Un período cerrado no se edita ni se elimina
+- Terminar un período abierto adelanta el cierre a ahora y lo deja cerrado
+- Terminar justo al inicio deja el cierre un segundo después, para que siga siendo posterior
+- Un período programado o cerrado no se termina
+- Las vacantes se cambian mientras el período no cierra
 - Un período programado se edita y se elimina
 
 #### Plantilla documento · unitaria (12)
@@ -3241,12 +3253,14 @@ cd frontend && npm test
 - cada 30 minutos del día, y las 11:59 p. m. al final
 - si el valor actual no está en la lista, se agrega en su lugar
 
-#### Formulario período (29)
+#### Formulario período (31)
 
 `frontend/src/features/configuracion/components/periodo-matricula/__tests__/formulario-periodo.test.tsx`
 
 **al abrir**
 
+- con ?anioEscolarId= (al volver del tarifario) abre con ese año elegido
+- un ?anioEscolarId= que no está disponible se ignora y abre con el primero
 - el primer año disponible ya está elegido y se cargan sus secciones
 - con otro año en la lista se puede elegir y se cargan sus secciones
 - sin años disponibles avisa y deja el formulario deshabilitado
@@ -3291,19 +3305,25 @@ cd frontend && npm test
 - mientras P19 no exista queda deshabilitado, con "Disponible pronto"
 - con P19 disponible es un enlace al tarifario de ese año
 
-#### Período existente (17)
+#### Período existente (21)
 
 `frontend/src/features/configuracion/components/periodo-matricula/__tests__/periodo-existente.test.tsx`
 
 **ver (solo lectura)**
 
 - un periodo programado muestra todo sin poder cambiarlo, con "Editar" y "Volver"
-- un periodo %s avisa que no se edita y solo ofrece volver
+- un periodo %s avisa que no se edita entero y no ofrece "Editar"
 - la plantilla guardada se descarga con su nombre de archivo
 - si el periodo no carga, lo avisa
+**editar las vacantes de un periodo abierto**
+
+- "Ver" de un periodo abierto enlaza a "Editar vacantes"
+- solo las vacantes se pueden cambiar; fechas y documentos quedan bloqueados
+- "Guardar vacantes" manda solo las vacantes y vuelve a "Ver"
+- menos vacantes que los alumnos que ya ocupan una se rechaza sin enviar
 **editar**
 
-- un periodo abierto o cerrado no se edita: redirige a "Ver"
+- un periodo cerrado no se edita: redirige a "Ver"
 - abre con lo guardado: año fijo, fechas, horas, vacantes y documentos
 - un documento con entregas no se puede quitar; los demás sí
 - guarda los cambios sin cambiar el año, con los ids de los documentos, avisa y vuelve al listado
@@ -3443,7 +3463,7 @@ cd frontend && npm test
 - año PLANIFICADO también admite cambios
 - si no se pueden cargar las secciones avisa sin mostrar la tabla
 
-#### Configuración pensiones (14)
+#### Configuración pensiones (17)
 
 `frontend/src/features/configuracion/components/tarifario/__tests__/configuracion-pensiones.test.tsx`
 
@@ -3458,6 +3478,11 @@ cd frontend && npm test
 - muestra la política de morosidad
 - el calendario lista las cuotas con su vencimiento, su monto y el total
 - los campos se pueden editar; la pestaña de descuentos está disponible y hay "Volver" y "Confirmar tarifario"
+**«Volver» con ?volver= (abierto desde otra pantalla)**
+
+- regresa a la pantalla que abrió el tarifario, con su año elegido
+- una dirección fuera de la app se ignora y «Volver» lleva a Pensiones
+- al cambiar de año se conserva el regreso
 **otros estados del tarifario**
 
 - una propuesta sin datos del año anterior deja los campos vacíos y el calendario sin montos
@@ -4408,7 +4433,7 @@ cd frontend && npm test
 
 ## Base común (rutas, componentes, utilidades)
 
-9 pruebas de backend y 228 de frontend.
+9 pruebas de backend y 232 de frontend.
 
 ### Backend
 
@@ -4553,12 +4578,18 @@ cd frontend && npm test
 
 - muestra el título, el subtítulo de Figma y el camino de vuelta al listado
 
-#### Período matrícula (2)
+#### Período matrícula (6)
 
 `frontend/src/app/routes/app/administrativo/__tests__/periodo-matricula.test.tsx`
 
 - ver: el título es el nombre del periodo, con el subtítulo de Figma y su camino de vuelta
 - editar: el título lleva el nombre del periodo y la miga vuelve a "Ver"
+**ver: "Terminar periodo" en el encabezado**
+
+- un periodo abierto se termina tras confirmar: cierra ahora y queda cerrado
+- el botón está en el encabezado, junto al título
+- cancelar no termina el periodo
+- un periodo %s no ofrece terminarlo
 
 #### Inicio (apoderado) (4)
 

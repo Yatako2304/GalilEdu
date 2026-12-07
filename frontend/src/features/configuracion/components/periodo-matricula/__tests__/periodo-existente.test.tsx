@@ -169,7 +169,7 @@ describe('ver (solo lectura)', () => {
   });
 
   test.each(['ABIERTO', 'CERRADO'] as const)(
-    'un periodo %s avisa que no se edita y solo ofrece volver',
+    'un periodo %s avisa que no se edita entero y no ofrece "Editar"',
     async (estado) => {
       servir(programado({ estado, editable: false, eliminable: false }));
       await mostrar('ver');
@@ -227,9 +227,109 @@ describe('ver (solo lectura)', () => {
   });
 });
 
+describe('editar las vacantes de un periodo abierto', () => {
+  const abierto = () =>
+    programado({ estado: 'ABIERTO', editable: false, eliminable: false });
+
+  test('"Ver" de un periodo abierto enlaza a "Editar vacantes"', async () => {
+    servir(abierto());
+    await mostrar('ver');
+
+    expect(
+      await screen.findByRole('link', { name: 'Editar vacantes' }),
+    ).toHaveAttribute(
+      'href',
+      '/app/administrativo/matricula/periodos/periodo-2027/editar',
+    );
+  });
+
+  test('solo las vacantes se pueden cambiar; fechas y documentos quedan bloqueados', async () => {
+    servir(abierto());
+    await mostrar('editar');
+
+    expect(
+      await screen.findByText(
+        'El periodo está abierto: solo se pueden cambiar las vacantes por sección.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Vacantes de 1.° A')).toBeEnabled();
+    expect(screen.getByLabelText('Vacantes de 1.° B')).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: /Fecha de inicio/ }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: 'Agregar documento' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Guardar vacantes' }),
+    ).toBeEnabled();
+    expect(navegar).not.toHaveBeenCalled();
+  });
+
+  test('"Guardar vacantes" manda solo las vacantes y vuelve a "Ver"', async () => {
+    servir(abierto());
+    const enviados: unknown[] = [];
+    server.use(
+      http.put(`${API}/periodo-2027/vacantes`, async ({ request }) => {
+        enviados.push(await request.json());
+        return HttpResponse.json(abierto());
+      }),
+    );
+    await mostrar('editar');
+
+    const vacantes = await screen.findByLabelText('Vacantes de 1.° A');
+    await userEvent.clear(vacantes);
+    await userEvent.type(vacantes, '40');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Guardar vacantes' }),
+    );
+
+    await waitFor(() =>
+      expect(enviados).toEqual([
+        {
+          vacantes: [
+            { seccionId: 's1', capacidad: 40 },
+            { seccionId: 's2', capacidad: 25 },
+          ],
+        },
+      ]),
+    );
+    expect(
+      await screen.findByText('Vacantes actualizadas'),
+    ).toBeInTheDocument();
+    expect(navegar).toHaveBeenCalledWith(
+      '/app/administrativo/matricula/periodos/periodo-2027',
+    );
+  });
+
+  test('menos vacantes que los alumnos que ya ocupan una se rechaza sin enviar', async () => {
+    servir(abierto());
+    const enviados: unknown[] = [];
+    server.use(
+      http.put(`${API}/periodo-2027/vacantes`, () => {
+        enviados.push('put');
+        return HttpResponse.json(abierto());
+      }),
+    );
+    await mostrar('editar');
+
+    const vacantes = await screen.findByLabelText('Vacantes de 1.° B');
+    await userEvent.clear(vacantes);
+    await userEvent.type(vacantes, '1');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Guardar vacantes' }),
+    );
+
+    expect(
+      await screen.findByText(/alumnos que ocupan vacante/),
+    ).toBeInTheDocument();
+    expect(enviados).toEqual([]);
+  });
+});
+
 describe('editar', () => {
-  test('un periodo abierto o cerrado no se edita: redirige a "Ver"', async () => {
-    servir(programado({ estado: 'ABIERTO', editable: false }));
+  test('un periodo cerrado no se edita: redirige a "Ver"', async () => {
+    servir(programado({ estado: 'CERRADO', editable: false }));
     await mostrar('editar');
 
     await waitFor(() =>

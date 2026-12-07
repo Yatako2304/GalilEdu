@@ -158,13 +158,23 @@ class PeriodoMatriculaTests {
 		PeriodoMatricula.validar(INICIO, INICIO.plusMinutes(1), List.of(), AHORA);
 	}
 
-	@DisplayName("El inicio no puede ser anterior a ahora")
+	@DisplayName("El inicio no puede ser de un día anterior a hoy")
 	@Test
-	void elInicioNoPuedeSerAnteriorAAhora() {
-		rechazaDatos("La fecha de inicio no puede ser anterior a la fecha y hora actuales.",
-				() -> PeriodoMatricula.validar(LocalDateTime.of(2026, 10, 22, 8, 59), INICIO.plusYears(1), List.of(),
+	void elInicioNoPuedeSerDeUnDiaAnteriorAHoy() {
+		rechazaDatos("La fecha de inicio no puede ser anterior a hoy.",
+				() -> PeriodoMatricula.validar(LocalDateTime.of(2026, 10, 21, 23, 59), INICIO.plusYears(1), List.of(),
 						AHORA));
 		PeriodoMatricula.validar(LocalDateTime.of(2026, 10, 22, 9, 0), INICIO, List.of(), AHORA);
+	}
+
+	@DisplayName("El inicio puede ser hoy a una hora que ya pasó, en hora de Lima")
+	@Test
+	void elInicioPuedeSerHoyAUnaHoraQueYaPaso() {
+		// AHORA es el 22/10 a las 9:00 en Lima: las 0:00 de ese día ya pasaron, pero es hoy.
+		PeriodoMatricula.validar(LocalDateTime.of(2026, 10, 22, 0, 0), INICIO, List.of(), AHORA);
+		// A las 23:30 de Lima ya es el día siguiente en UTC: el día se toma en Lima.
+		Instant nocheEnLima = instante(LocalDateTime.of(2026, 10, 22, 23, 30));
+		PeriodoMatricula.validar(LocalDateTime.of(2026, 10, 22, 0, 0), INICIO, List.of(), nocheEnLima);
 	}
 
 	// --- Documentos ---
@@ -295,6 +305,51 @@ class PeriodoMatriculaTests {
 
 		rechazaEstado("El periodo de matrícula ya cerró: no se puede editar.", () -> p.exigirEditable(cerrado));
 		rechazaEstado("Solo se puede eliminar un periodo de matrícula programado.", () -> p.exigirEliminable(cerrado));
+	}
+
+	@DisplayName("Terminar un período abierto adelanta el cierre a ahora y lo deja cerrado")
+	@Test
+	void terminarUnPeriodoAbiertoAdelantaElCierreYLoDejaCerrado() {
+		PeriodoMatricula p = periodo();
+		Instant abierto = instante(INICIO).plusSeconds(3600);
+
+		p.terminar(abierto);
+
+		assertThat(p.getCierre()).isEqualTo(abierto);
+		assertThat(p.getEstado()).isEqualTo(EstadoPeriodoMatricula.CERRADO);
+		assertThat(p.estadoEn(abierto)).isEqualTo(EstadoVisiblePeriodoMatricula.CERRADO);
+	}
+
+	@DisplayName("Terminar justo al inicio deja el cierre un segundo después, para que siga siendo posterior")
+	@Test
+	void terminarJustoAlInicioDejaElCierreUnSegundoDespues() {
+		PeriodoMatricula p = periodo();
+
+		p.terminar(instante(INICIO));
+
+		assertThat(p.getCierre()).isEqualTo(instante(INICIO).plusSeconds(1));
+	}
+
+	@DisplayName("Un período programado o cerrado no se termina")
+	@Test
+	void unPeriodoProgramadoOCerradoNoSeTermina() {
+		PeriodoMatricula p = periodo();
+
+		rechazaEstado("Solo se puede terminar un periodo de matrícula abierto.", () -> p.terminar(AHORA));
+		rechazaEstado("Solo se puede terminar un periodo de matrícula abierto.",
+				() -> p.terminar(instante(CIERRE).plusSeconds(1)));
+		assertThat(p.getEstado()).isEqualTo(EstadoPeriodoMatricula.HABILITADO);
+	}
+
+	@DisplayName("Las vacantes se cambian mientras el período no cierra")
+	@Test
+	void lasVacantesSeCambianMientrasElPeriodoNoCierra() {
+		PeriodoMatricula p = periodo();
+
+		p.exigirVacantesEditables(AHORA); // programado
+		p.exigirVacantesEditables(instante(INICIO)); // abierto
+		rechazaEstado("El periodo de matrícula ya cerró: no se pueden cambiar sus vacantes.",
+				() -> p.exigirVacantesEditables(instante(CIERRE).plusSeconds(1)));
 	}
 
 	@DisplayName("Un período programado se edita y se elimina")

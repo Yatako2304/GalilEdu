@@ -28,6 +28,7 @@ import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.FilaPeriodoMat
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.FormularioPeriodoMatricula;
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.SeccionVacante;
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.SolicitudPeriodoMatricula;
+import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.SolicitudVacantes;
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.VacanteSeccion;
 import com.galiledu.configuracion.aplicacion.ServicioPeriodoMatricula;
 import com.galiledu.configuracion.aplicacion.ServicioTarifario;
@@ -428,7 +429,7 @@ class ServicioPeriodoMatriculaIT extends PruebaIntegracionConfiguracion {
 		UUID id2028 = anioConSecciones(2028);
 		confirmarTarifario(id2028);
 
-		rechaza(HttpStatus.BAD_REQUEST, "La fecha de inicio no puede ser anterior a la fecha y hora actuales.",
+		rechaza(HttpStatus.BAD_REQUEST, "La fecha de inicio no puede ser anterior a hoy.",
 				() -> servicio.crear(solicitud(id2028, fecha(2026, 11, 1), fecha(2027, 2, 15), List.of(), List.of())));
 		rechaza(HttpStatus.BAD_REQUEST, "La fecha de cierre debe ser posterior a la de inicio.",
 				() -> servicio.crear(solicitud(id2028, fecha(2026, 12, 1), fecha(2026, 12, 1), List.of(), List.of())));
@@ -674,6 +675,83 @@ class ServicioPeriodoMatriculaIT extends PruebaIntegracionConfiguracion {
 		rechaza(HttpStatus.CONFLICT, "Solo se puede eliminar un periodo de matrícula programado.",
 				() -> servicio.eliminar(periodoDe(ANIO_2026)));
 		rechaza(HttpStatus.NOT_FOUND, "El periodo de matrícula no existe.", () -> servicio.eliminar(UUID.randomUUID()));
+	}
+
+	// ---------- Vacantes de un periodo abierto ----------
+
+	@DisplayName("Un período abierto cambia solo sus vacantes, con las mismas reglas")
+	@Test
+	void unPeriodoAbiertoCambiaSoloSusVacantes() {
+		// reloj por defecto: el 2027 está ABIERTO
+		List<SeccionVacante> s = secciones2027();
+		var antes = servicio.ver(periodo2027());
+
+		FormularioPeriodoMatricula f = servicio.editarVacantes(periodo2027(),
+				new SolicitudVacantes(List.of(new VacanteSeccion(s.get(0).seccionId(), 40))));
+
+		assertThat(capacidad(s.get(0).seccionId())).isEqualTo(40);
+		assertThat(f.estado()).isEqualTo(EstadoVisiblePeriodoMatricula.ABIERTO);
+		assertThat(f.fechaInicio()).isEqualTo(antes.fechaInicio());
+		assertThat(f.fechaCierre()).isEqualTo(antes.fechaCierre());
+		assertThat(f.documentos()).hasSameSizeAs(antes.documentos());
+	}
+
+	@DisplayName("Una vacante inválida de un período abierto no cambia ninguna")
+	@Test
+	void unaVacanteInvalidaDeUnPeriodoAbiertoNoCambiaNinguna() {
+		List<SeccionVacante> s = secciones2027();
+		int capacidadAntes = capacidad(s.get(0).seccionId());
+
+		rechaza(HttpStatus.BAD_REQUEST,
+				"Las vacantes de la sección " + s.get(1).etiqueta() + " deben estar entre 1 y 45.",
+				() -> servicio.editarVacantes(periodo2027(),
+						new SolicitudVacantes(List.of(new VacanteSeccion(s.get(0).seccionId(), 40),
+								new VacanteSeccion(s.get(1).seccionId(), 46)))));
+		rechaza(HttpStatus.BAD_REQUEST, "Indica las vacantes de las secciones.",
+				() -> servicio.editarVacantes(periodo2027(), new SolicitudVacantes(List.of())));
+		assertThat(capacidad(s.get(0).seccionId())).isEqualTo(capacidadAntes);
+	}
+
+	@DisplayName("Las vacantes de un período cerrado no se cambian")
+	@Test
+	void lasVacantesDeUnPeriodoCerradoNoSeCambian() {
+		UUID seccion = secciones2027().getFirst().seccionId();
+		rechaza(HttpStatus.CONFLICT, "El periodo de matrícula ya cerró: no se pueden cambiar sus vacantes.",
+				() -> servicio.editarVacantes(periodoDe(ANIO_2026),
+						new SolicitudVacantes(List.of(new VacanteSeccion(seccion, 30)))));
+		rechaza(HttpStatus.NOT_FOUND, "El periodo de matrícula no existe.", () -> servicio
+				.editarVacantes(UUID.randomUUID(), new SolicitudVacantes(List.of(new VacanteSeccion(seccion, 30)))));
+	}
+
+	// ---------- Terminar ----------
+
+	@DisplayName("Terminar un período abierto adelanta su cierre a ahora, lo deja cerrado y permite crear otro")
+	@Test
+	void terminarUnPeriodoAbiertoAdelantaSuCierreYPermiteCrearOtro() {
+		// reloj por defecto: 15/09/2026 10:00, el 2027 está ABIERTO hasta el 31/10
+		UUID id2028 = anioConSecciones(2028);
+		confirmarTarifario(id2028);
+
+		FormularioPeriodoMatricula f = servicio.terminar(periodo2027());
+
+		assertThat(f.estado()).isEqualTo(EstadoVisiblePeriodoMatricula.CERRADO);
+		assertThat(f.fechaCierre()).isEqualTo(fecha(2026, 9, 15));
+		assertThat(f.horaCierre()).isEqualTo(HORA);
+		assertThat(estadoGuardado(ANIO_2027)).isEqualTo("CERRADO");
+		assertThat(servicio.crear(solicitud(id2028, fecha(2026, 12, 1), fecha(2027, 2, 15), List.of(), List.of()))
+				.estado()).isEqualTo(EstadoVisiblePeriodoMatricula.PROGRAMADO);
+	}
+
+	@DisplayName("Solo se termina un período abierto")
+	@Test
+	void soloSeTerminaUnPeriodoAbierto() {
+		rechaza(HttpStatus.CONFLICT, "Solo se puede terminar un periodo de matrícula abierto.",
+				() -> servicio.terminar(periodoDe(ANIO_2026)));
+		reloj.fijarEn(fecha(2026, 9, 1)); // el 2027 está PROGRAMADO
+		rechaza(HttpStatus.CONFLICT, "Solo se puede terminar un periodo de matrícula abierto.",
+				() -> servicio.terminar(periodo2027()));
+		rechaza(HttpStatus.NOT_FOUND, "El periodo de matrícula no existe.", () -> servicio.terminar(UUID.randomUUID()));
+		assertThat(estadoGuardado(ANIO_2027)).isEqualTo("HABILITADO");
 	}
 
 	// ---------- Plantillas ----------

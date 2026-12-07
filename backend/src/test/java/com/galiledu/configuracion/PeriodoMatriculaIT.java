@@ -466,6 +466,40 @@ class PeriodoMatriculaIT extends PruebaIntegracionConfiguracion {
 		mvc.perform(conToken(delete(RUTA + "/" + UUID.randomUUID()), personal)).andExpect(status().isNotFound());
 	}
 
+	@DisplayName("Un período abierto cambia solo sus vacantes; uno cerrado da409")
+	@Test
+	void unPeriodoAbiertoCambiaSoloSusVacantes() throws Exception {
+		String periodo = periodoDe(ID_2027);
+		String ficha = mvc.perform(conToken(get(RUTA + "/" + periodo), personal)).andReturn().getResponse()
+				.getContentAsString();
+		String seccion1 = JsonPath.read(ficha, "$.secciones[0].seccionId");
+		String vacantes = "{\"vacantes\":[{\"seccionId\":\"" + seccion1 + "\",\"capacidad\":40}]}";
+
+		mvc.perform(conToken(put(RUTA + "/" + periodo + "/vacantes"), personal, vacantes))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.estado").value("ABIERTO"))
+				.andExpect(jsonPath("$.secciones[0].capacidad").value(40));
+		mvc.perform(conToken(put(RUTA + "/" + periodoDe(ID_2026) + "/vacantes"), personal, vacantes))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message")
+						.value("El periodo de matrícula ya cerró: no se pueden cambiar sus vacantes."));
+	}
+
+	@DisplayName("Terminar un período abierto lo cierra ahora; uno cerrado da409 y uno inexistente da404")
+	@Test
+	void terminarUnPeriodoAbiertoLoCierraAhora() throws Exception {
+		String periodo = periodoDe(ID_2027);
+		mvc.perform(conToken(post(RUTA + "/" + periodo + "/terminar"), personal))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.estado").value("CERRADO"))
+				.andExpect(jsonPath("$.fechaCierre").value("2026-09-15"));
+		mvc.perform(conToken(post(RUTA + "/" + periodo + "/terminar"), personal))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("Solo se puede terminar un periodo de matrícula abierto."));
+		mvc.perform(conToken(post(RUTA + "/" + UUID.randomUUID() + "/terminar"), personal))
+				.andExpect(status().isNotFound());
+	}
+
 	// --- Plantillas ---
 
 	@DisplayName("Sube descarga y quita la plantilla de un documento")
@@ -580,6 +614,9 @@ class PeriodoMatriculaIT extends PruebaIntegracionConfiguracion {
 			mvc.perform(conToken(post(RUTA), token, cuerpo)).andExpect(status().isForbidden());
 			mvc.perform(conToken(put(RUTA + "/" + periodo), token, cuerpo)).andExpect(status().isForbidden());
 			mvc.perform(conToken(delete(RUTA + "/" + periodo), token)).andExpect(status().isForbidden());
+			mvc.perform(conToken(post(RUTA + "/" + periodo + "/terminar"), token)).andExpect(status().isForbidden());
+			mvc.perform(conToken(put(RUTA + "/" + periodo + "/vacantes"), token, "{\"vacantes\":[]}"))
+					.andExpect(status().isForbidden());
 			mvc.perform(conToken(
 					multipart(plantilla).file(new MockMultipartFile("archivo", "f.pdf", "application/pdf", PDF)),
 					token)).andExpect(status().isForbidden());
@@ -603,6 +640,7 @@ class PeriodoMatriculaIT extends PruebaIntegracionConfiguracion {
 		mvc.perform(put(RUTA + "/" + periodo).contentType("application/json").content(cuerpoValido(ID_2027)))
 				.andExpect(status().isUnauthorized());
 		mvc.perform(delete(RUTA + "/" + periodo)).andExpect(status().isUnauthorized());
+		mvc.perform(post(RUTA + "/" + periodo + "/terminar")).andExpect(status().isUnauthorized());
 		mvc.perform(multipart(plantilla).file(new MockMultipartFile("archivo", "f.pdf", "application/pdf", PDF)))
 				.andExpect(status().isUnauthorized());
 		mvc.perform(get(plantilla)).andExpect(status().isUnauthorized());

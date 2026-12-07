@@ -115,7 +115,8 @@ public class PeriodoMatricula {
 
 	/**
 	 * Valida lo que {@link #habilitar} o {@link #editar} guardarían, sin modificar nada: fechas (cierre posterior al
-	 * inicio, inicio no anterior a ahora) y documentos (nombre obligatorio, único y de hasta 100 caracteres;
+	 * inicio, inicio no anterior a hoy en Lima: puede ser hoy a una hora que ya pasó, para abrir la matrícula al
+	 * instante) y documentos (nombre obligatorio, único y de hasta 100 caracteres;
 	 * descripción
 	 * de hasta 100).
 	 */
@@ -130,8 +131,8 @@ public class PeriodoMatricula {
 		if (!aInstante(cierre).isAfter(aInstante(inicio))) {
 			throw new IllegalArgumentException("La fecha de cierre debe ser posterior a la de inicio.");
 		}
-		if (aInstante(inicio).isBefore(ahora)) {
-			throw new IllegalArgumentException("La fecha de inicio no puede ser anterior a la fecha y hora actuales.");
+		if (inicio.toLocalDate().isBefore(LocalDateTime.ofInstant(ahora, RelojConfig.LIMA).toLocalDate())) {
+			throw new IllegalArgumentException("La fecha de inicio no puede ser anterior a hoy.");
 		}
 		validarDocumentos(documentos);
 	}
@@ -212,6 +213,16 @@ public class PeriodoMatricula {
 		}
 	}
 
+	/**
+	 * Las vacantes se cambian mientras el periodo no cierra: en uno ABIERTO es lo único que se edita (abrir más cupos
+	 * con la matrícula en curso).
+	 */
+	public void exigirVacantesEditables(Instant ahora) {
+		if (estadoEn(ahora) == EstadoVisiblePeriodoMatricula.CERRADO) {
+			throw new IllegalStateException("El periodo de matrícula ya cerró: no se pueden cambiar sus vacantes.");
+		}
+	}
+
 	/** Solo un periodo PROGRAMADO se elimina. Que no tenga matrículas ni entregas lo comprueba el servicio. */
 	public void exigirEliminable(Instant ahora) {
 		if (estadoEn(ahora) != EstadoVisiblePeriodoMatricula.PROGRAMADO) {
@@ -227,6 +238,19 @@ public class PeriodoMatricula {
 	}
 
 	public void cerrar() {
+		estado = EstadoPeriodoMatricula.CERRADO;
+	}
+
+	/**
+	 * "Terminar periodo": adelanta el cierre de un periodo ABIERTO a ahora y lo deja CERRADO, para poder crear otro sin
+	 * esperar a su fecha de cierre. Si ahora coincide con el inicio, el cierre queda un segundo después
+	 * (ck_periodo_matricula_fechas exige cierre > inicio).
+	 */
+	public void terminar(Instant ahora) {
+		if (estadoEn(ahora) != EstadoVisiblePeriodoMatricula.ABIERTO) {
+			throw new IllegalStateException("Solo se puede terminar un periodo de matrícula abierto.");
+		}
+		cierre = ahora.isAfter(inicio) ? ahora : inicio.plusSeconds(1);
 		estado = EstadoPeriodoMatricula.CERRADO;
 	}
 

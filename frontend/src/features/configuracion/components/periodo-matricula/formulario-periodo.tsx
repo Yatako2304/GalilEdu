@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronLeft } from 'lucide-react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { FormularioPeriodoMatricula } from '@/types/api';
 import {
   useCrearPeriodoMatricula,
   useEditarPeriodoMatricula,
+  useEditarVacantesPeriodo,
   useRefrescarPeriodosMatricula,
 } from '../../api/mutaciones-periodo-matricula';
 import {
@@ -56,12 +57,15 @@ type FormularioPeriodoProps = {
   periodo?: FormularioPeriodoMatricula;
   /** Muestra el periodo sin poder cambiarlo (Figma: la página "Ver"). */
   soloLectura?: boolean;
+  /** "Editar" de un periodo ABIERTO: solo se cambian las vacantes (no está en Figma). */
+  soloVacantes?: boolean;
 };
 
 const TITULO_FORMULARIO = {
   nuevo: 'Nuevo periodo de matrícula',
   editar: 'Editar periodo de matrícula',
   ver: 'Periodo de matrícula',
+  vacantes: 'Editar vacantes del periodo de matrícula',
 };
 
 // Figma > Personal Administrativo > pantalla 13 > "Nuevo periodo de matrícula" (HU-23); editar y ver son el mismo
@@ -73,12 +77,20 @@ const TITULO_FORMULARIO = {
 export const FormularioPeriodo = ({
   periodo,
   soloLectura = false,
+  soloVacantes = false,
 }: FormularioPeriodoProps) => {
-  const modo = !periodo ? 'nuevo' : soloLectura ? 'ver' : 'editar';
+  const modo = !periodo
+    ? 'nuevo'
+    : soloLectura
+      ? 'ver'
+      : soloVacantes
+        ? 'vacantes'
+        : 'editar';
   const navigate = useNavigate();
   const { addNotification } = useNotifications();
   const crear = useCrearPeriodoMatricula();
   const editar = useEditarPeriodoMatricula();
+  const editarVacantes = useEditarVacantesPeriodo();
   const refrescar = useRefrescarPeriodosMatricula();
   const [documentos, setDocumentos] = React.useState<DocumentoBorrador[]>(() =>
     periodo ? documentosDePeriodo(periodo) : [],
@@ -105,8 +117,14 @@ export const FormularioPeriodo = ({
   });
   const { watch, setValue, getValues, clearErrors } = form;
 
-  // Abre con el primer año disponible ya elegido.
-  const primerAnio = modo === 'nuevo' ? aniosOrdenados[0]?.id : undefined;
+  // Abre con el año de `?anioEscolarId=` (p. ej. al volver del tarifario) si está disponible; si no, con el primero.
+  const [parametros] = useSearchParams();
+  const anioPedido = parametros.get('anioEscolarId');
+  const primerAnio =
+    modo === 'nuevo'
+      ? (aniosOrdenados.find((a) => a.id === anioPedido) ?? aniosOrdenados[0])
+          ?.id
+      : undefined;
   React.useEffect(() => {
     if (primerAnio && !getValues('anioEscolarId')) {
       setValue('anioEscolarId', primerAnio);
@@ -145,10 +163,36 @@ export const FormularioPeriodo = ({
     modo === 'nuevo' && anios.isSuccess && anios.data.length === 0;
   const puedeGuardar =
     !guardando &&
-    (modo === 'editar' || (!sinAnios && !!datos && datos.tarifarioConfirmado));
+    (modo === 'editar' ||
+      modo === 'vacantes' ||
+      (!sinAnios && !!datos && datos.tarifarioConfirmado));
 
   const guardar = form.handleSubmit(async (valores) => {
     setGuardando(true);
+    // Un periodo abierto solo guarda sus vacantes: las fechas, los documentos y las plantillas no cambian.
+    if (modo === 'vacantes' && periodo) {
+      try {
+        const guardado = await editarVacantes.mutateAsync({
+          id: periodo.id as string,
+          vacantes: solicitudDePeriodo(valores, documentos).vacantes,
+        });
+        addNotification({
+          type: 'success',
+          title: 'Vacantes actualizadas',
+          message: guardado.titulo,
+        });
+        navigate(
+          paths.app.administrativo.periodoMatricula.getHref(
+            periodo.id as string,
+          ),
+        );
+      } catch {
+        // el motivo ya salió como notificación
+      } finally {
+        setGuardando(false);
+      }
+      return;
+    }
     try {
       let guardado: FormularioPeriodoMatricula;
       try {
@@ -222,7 +266,7 @@ export const FormularioPeriodo = ({
   }
 
   const vacantes = watch('vacantes');
-  const bloqueado = sinAnios || soloLectura;
+  const bloqueado = sinAnios || soloLectura || modo === 'vacantes';
 
   return (
     <form
@@ -241,6 +285,12 @@ export const FormularioPeriodo = ({
         <Alert type="error" title="No pudimos cargar las secciones del año.">
           Intenta de nuevo en unos minutos.
         </Alert>
+      )}
+      {modo === 'vacantes' && (
+        <Alert
+          type="info"
+          title="El periodo está abierto: solo se pueden cambiar las vacantes por sección."
+        />
       )}
       {soloLectura && periodo && !periodo.editable && (
         <Alert
@@ -277,7 +327,7 @@ export const FormularioPeriodo = ({
                 ? 'Este año aún no tiene secciones activas.'
                 : 'Elige el año académico para ver sus secciones.'
             }
-            deshabilitado={bloqueado}
+            deshabilitado={sinAnios || soloLectura}
           />
         </div>
         <div className="flex flex-col gap-6">
@@ -292,7 +342,7 @@ export const FormularioPeriodo = ({
             onChange={setDocumentos}
             deshabilitado={sinAnios}
             periodoId={periodo?.id ?? undefined}
-            soloLectura={soloLectura}
+            soloLectura={soloLectura || modo === 'vacantes'}
           />
         </div>
       </div>
@@ -305,6 +355,17 @@ export const FormularioPeriodo = ({
               Volver a los periodos de matrícula
             </Link>
           </Button>
+          {periodo?.estado === 'ABIERTO' && periodo.id && (
+            <Button asChild>
+              <Link
+                to={paths.app.administrativo.periodoMatriculaEditar.getHref(
+                  periodo.id,
+                )}
+              >
+                Editar vacantes
+              </Link>
+            </Button>
+          )}
           {periodo?.editable && (
             <Button asChild>
               <Link
@@ -329,7 +390,7 @@ export const FormularioPeriodo = ({
             Cancelar
           </Button>
           <Button type="submit" isLoading={guardando} disabled={!puedeGuardar}>
-            Guardar configuración
+            {modo === 'vacantes' ? 'Guardar vacantes' : 'Guardar configuración'}
           </Button>
         </div>
       )}
