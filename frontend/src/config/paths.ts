@@ -118,8 +118,14 @@ export const paths = {
       // P19 · Tarifario y calendario (HU-34). Con `anioEscolarId` abre ese año; sin él, el que se está preparando.
       tarifario: {
         path: 'pensiones/configuracion',
-        getHref: (anioEscolarId?: string) =>
-          `${ADMINISTRATIVO}/pensiones/configuracion${anioEscolarId ? `?anioEscolarId=${anioEscolarId}` : ''}`,
+        /** `volver`: ruta interna a la que regresa el botón «Volver» (p. ej. el formulario de un periodo de matrícula). */
+        getHref: (anioEscolarId?: string, volver?: string) => {
+          const parametros = new URLSearchParams();
+          if (anioEscolarId) parametros.set('anioEscolarId', anioEscolarId);
+          if (volver) parametros.set('volver', volver);
+          const consulta = parametros.toString();
+          return `${ADMINISTRATIVO}/pensiones/configuracion${consulta ? `?${consulta}` : ''}`;
+        },
       },
       compromisoPago: {
         path: 'pensiones/:estudianteId',

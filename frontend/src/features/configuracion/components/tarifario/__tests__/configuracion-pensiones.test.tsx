@@ -238,6 +238,61 @@ describe('un tarifario en configuración (Figma 2027)', () => {
   });
 });
 
+describe('«Volver» con ?volver= (abierto desde otra pantalla)', () => {
+  const FORMULARIO_PERIODO =
+    '/app/administrativo/matricula/periodos/nuevo?anioEscolarId=anio-2027';
+
+  test('regresa a la pantalla que abrió el tarifario, con su año elegido', async () => {
+    servirTarifarios(ANIOS, { 'anio-2027': tarifario2027() });
+    await mostrar(
+      `?anioEscolarId=anio-2027&volver=${encodeURIComponent(FORMULARIO_PERIODO)}`,
+    );
+    await screen.findByText('En configuración');
+
+    expect(screen.getByRole('link', { name: 'Volver' })).toHaveAttribute(
+      'href',
+      FORMULARIO_PERIODO,
+    );
+  });
+
+  test('una dirección fuera de la app se ignora y «Volver» lleva a Pensiones', async () => {
+    servirTarifarios(ANIOS, { 'anio-2027': tarifario2027() });
+    await mostrar(
+      `?anioEscolarId=anio-2027&volver=${encodeURIComponent('https://otro.sitio/app/')}`,
+    );
+    await screen.findByText('En configuración');
+
+    expect(screen.getByRole('link', { name: 'Volver' })).toHaveAttribute(
+      'href',
+      '/app/administrativo/pensiones',
+    );
+  });
+
+  test('al cambiar de año se conserva el regreso', async () => {
+    servirTarifarios(ANIOS, {
+      'anio-2027': tarifario2027(),
+      'anio-2026': tarifario2026(),
+    });
+    await mostrar(
+      `?anioEscolarId=anio-2027&volver=${encodeURIComponent(FORMULARIO_PERIODO)}`,
+    );
+    await screen.findByText('En configuración');
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('Año escolar'),
+      'anio-2026',
+    );
+
+    expect(await screen.findByText('Confirmado')).toBeInTheDocument();
+    expect(cambios).toEqual([
+      [
+        { anioEscolarId: 'anio-2026', volver: FORMULARIO_PERIODO },
+        { replace: true },
+      ],
+    ]);
+  });
+});
+
 describe('otros estados del tarifario', () => {
   test('una propuesta sin datos del año anterior deja los campos vacíos y el calendario sin montos', async () => {
     servirTarifarios(ANIOS, { 'anio-2027': propuestaVacia() });

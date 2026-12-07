@@ -114,10 +114,20 @@ const servir = ({ anios = ANIOS, nuevo, consultas }: Servidor = {}) =>
     }),
   );
 
-const mostrar = async () =>
+const RUTA_NUEVO = '/app/administrativo/matricula/periodos/nuevo';
+
+/** `busqueda`: la consulta de la URL, como `?anioEscolarId=anio-2028` al volver del tarifario. */
+const mostrar = async (busqueda = '') =>
   renderApp(<FormularioPeriodo />, {
     user: await createUser({ roles: [ROLES.PERSONAL_ADMINISTRATIVO] }),
+    path: RUTA_NUEVO,
+    url: RUTA_NUEVO + busqueda,
   });
+
+/** El enlace al tarifario de 2027, con el regreso a este formulario con ese año elegido. */
+const TARIFARIO_2027 = `/app/administrativo/pensiones/configuracion?anioEscolarId=anio-2027&volver=${encodeURIComponent(
+  `${RUTA_NUEVO}?anioEscolarId=anio-2027`,
+)}`;
 
 /** Espera a que lleguen las secciones del año elegido. */
 const cargado = () => screen.findByText('Tutor: Jorge Ramírez');
@@ -195,6 +205,26 @@ const cuerpoEsperado = (extras: Record<string, unknown> = {}) => ({
 });
 
 describe('al abrir', () => {
+  test('con ?anioEscolarId= (al volver del tarifario) abre con ese año elegido', async () => {
+    const consultas: string[] = [];
+    servir({ consultas });
+    await mostrar('?anioEscolarId=anio-2028');
+
+    expect(await screen.findByText('Tutor: Jorge Ramírez')).toBeInTheDocument();
+    expect(selector(/Año académico/)).toHaveTextContent('2028');
+    expect(consultas).toEqual(['anio-2028']);
+  });
+
+  test('un ?anioEscolarId= que no está disponible se ignora y abre con el primero', async () => {
+    const consultas: string[] = [];
+    servir({ consultas });
+    await mostrar('?anioEscolarId=otro');
+    await cargado();
+
+    expect(selector(/Año académico/)).toHaveTextContent('2027');
+    expect(consultas).toEqual(['anio-2027']);
+  });
+
   test('el primer año disponible ya está elegido y se cargan sus secciones', async () => {
     const consultas: string[] = [];
     servir({ consultas });
@@ -773,7 +803,7 @@ describe('guardar', () => {
     ],
     [
       'fecha de inicio pasada',
-      'La fecha de inicio no puede ser anterior a la fecha y hora actuales.',
+      'La fecha de inicio no puede ser anterior a hoy.',
       400,
     ],
   ])(
@@ -859,10 +889,7 @@ describe('año sin tarifario confirmado', () => {
 
     expect(
       screen.getByRole('link', { name: 'Ir al tarifario' }),
-    ).toHaveAttribute(
-      'href',
-      '/app/administrativo/pensiones/configuracion?anioEscolarId=anio-2027',
-    );
+    ).toHaveAttribute('href', TARIFARIO_2027);
   });
 });
 
@@ -888,9 +915,6 @@ describe('"Ver tarifario completo"', () => {
 
     expect(
       screen.getByRole('link', { name: 'Ver tarifario completo' }),
-    ).toHaveAttribute(
-      'href',
-      '/app/administrativo/pensiones/configuracion?anioEscolarId=anio-2027',
-    );
+    ).toHaveAttribute('href', TARIFARIO_2027);
   });
 });

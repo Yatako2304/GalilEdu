@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,10 @@ import { paths } from '@/config/paths';
 import { TARIFARIO_DISPONIBLE, TEXTO_DISPONIBLE_PRONTO } from './enlaces';
 import { soles } from './formato';
 
-/** Enlace a P19 (tarifario). Mientras esa pantalla no exista queda deshabilitado, con el aviso "Disponible pronto". */
+/**
+ * Enlace a P19 (tarifario). Mientras esa pantalla no exista queda deshabilitado, con el aviso "Disponible pronto".
+ * Lleva la ruta de este formulario con el año elegido: el «Volver» del tarifario regresa aquí y no a Pensiones.
+ */
 const EnlaceTarifario = ({
   texto,
   variant,
@@ -19,12 +22,17 @@ const EnlaceTarifario = ({
   variant: 'outline' | 'secondary';
   /** Abre el tarifario de este año. */
   anioEscolarId: string | null;
-}) =>
-  TARIFARIO_DISPONIBLE ? (
+}) => {
+  const { pathname } = useLocation();
+  const volver = anioEscolarId
+    ? `${pathname}?anioEscolarId=${anioEscolarId}`
+    : pathname;
+  return TARIFARIO_DISPONIBLE ? (
     <Button asChild variant={variant} size="sm">
       <Link
         to={paths.app.administrativo.tarifario.getHref(
           anioEscolarId ?? undefined,
+          volver,
         )}
       >
         {texto}
@@ -37,6 +45,7 @@ const EnlaceTarifario = ({
       </Button>
     </Tooltip>
   );
+};
 
 type TarjetaMontoProps = {
   /** Año elegido; null mientras no se elige. */

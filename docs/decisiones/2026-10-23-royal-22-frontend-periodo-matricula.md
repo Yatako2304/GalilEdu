@@ -22,7 +22,7 @@ Frontend de "Periodos de matrícula" para el Personal administrativo: el listado
   **Por qué:** la ficha daba `/matricula` como ruta de la pantalla 13, pero esa ruta ya la usa P4 para el detalle de pago; así las dos pantallas conviven sin pisarse.
 - **Decisión:** el menú ⋮ ofrece **"Ver matrículas" en todos los periodos**, también en los cerrados, aunque Figma no lo dibuja ahí. El menú queda: PROGRAMADO, Ver, Ver matrículas, Editar y Eliminar; ABIERTO, Ver, Ver matrículas y Editar; CERRADO, Ver y Ver matrículas.
   **Por qué:** para consultar el historial de matrículas de los periodos anteriores (HU-71).
-- **Decisión:** **"Ver" es el formulario de creación en solo lectura.** Con el periodo PROGRAMADO muestra además "Editar"; con ABIERTO o CERRADO muestra el aviso "Una vez habilitado, el periodo no se puede editar; solo deshabilitar." y "Volver a los periodos de matrícula". "Editar" de un periodo ABIERTO o CERRADO redirige a Ver. "Ver configuración" de la tarjeta Vigente sigue abriendo el modal.
+- **Decisión:** **"Ver" es el formulario de creación en solo lectura.** Con el periodo PROGRAMADO muestra además "Editar"; con ABIERTO o CERRADO muestra el aviso "Una vez habilitado, el periodo no se puede editar; solo deshabilitar." y "Volver a los periodos de matrícula". "Editar" de un periodo CERRADO redirige a Ver. *Cambio posterior (no está en Figma):* "Editar" de un periodo ABIERTO ya no redirige: abre el formulario con solo las vacantes habilitadas ("Guardar vacantes", `PUT …/{id}/vacantes`), porque abrir cupos con la matrícula en curso es lo único que tiene sentido cambiar; Ver de un ABIERTO enlaza a "Editar vacantes" y ofrece "Terminar periodo". "Ver configuración" de la tarjeta Vigente sigue abriendo el modal.
   **Por qué:** solo un PROGRAMADO se edita (el backend responde 409 si no); así el usuario ve el motivo en lugar de un formulario que no podrá guardar.
 - **Decisión:** la vista de solo lectura ofrece **"Descargar"** por cada plantilla guardada, que Figma no dibuja.
   **Por qué:** el backend permite descargar la plantilla en cualquier estado y es la única forma de revisarla desde la pantalla.
@@ -47,7 +47,7 @@ Ninguna. Íconos de `lucide-react`, con las equivalencias nuevas agregadas a la 
 
 - [ ] "Ver matrículas": cuando P4 haga la A3 en `/matricula/periodos/:periodoId/matriculas`, registrar la ruta y poner `MATRICULAS_DEL_PERIODO_DISPONIBLE = true`.
 - [ ] Tarifario (P19): al hacer la pantalla, registrar `/pensiones/configuracion`, poner `TARIFARIO_DISPONIBLE = true` y habilitar el botón "Configuración" de la pantalla de Pensiones (archivo de P4, avisarles).
-- [ ] Deshabilitar un periodo y editar uno abierto (iteración 2 del backend).
+- [ ] Deshabilitar un periodo y editar las fechas o los documentos de uno abierto (iteración 2 del backend). Sus vacantes ya se editan.
 
 ## Notas para quien siga
 

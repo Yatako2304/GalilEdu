@@ -31,6 +31,7 @@ import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.FilaPeriodoMat
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.FormularioPeriodoMatricula;
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.PeriodoVigente;
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.SolicitudPeriodoMatricula;
+import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.SolicitudVacantes;
 import com.galiledu.configuracion.aplicacion.ServicioPeriodoMatricula;
 import com.galiledu.configuracion.dominio.EstadoVisiblePeriodoMatricula;
 import com.galiledu.configuracion.infraestructura.ConsultasPeriodoMatricula.PlantillaGuardada;
@@ -126,6 +127,15 @@ public class PeriodoMatriculaController {
 	}
 
 	/**
+	 * PUT /api/configuracion/periodos-matricula/{id}/vacantes · "Guardar vacantes" al editar un periodo abierto: solo
+	 * cambia las vacantes por sección. 409 si el periodo ya cerró; 400 si una vacante no es válida.
+	 */
+	@PutMapping("/{id}/vacantes")
+	public FormularioPeriodoMatricula editarVacantes(@PathVariable UUID id, @RequestBody SolicitudVacantes solicitud) {
+		return servicio.editarVacantes(id, solicitud);
+	}
+
+	/**
 	 * DELETE /api/configuracion/periodos-matricula/{id} · opción "Eliminar" del menú de la fila. Solo un periodo
 	 * programado, y 409 si el año ya tiene matrículas o documentos entregados.
 	 */
@@ -133,6 +143,15 @@ public class PeriodoMatriculaController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void eliminar(@PathVariable UUID id) {
 		servicio.eliminar(id);
+	}
+
+	/**
+	 * POST /api/configuracion/periodos-matricula/{id}/terminar · botón "Terminar periodo" de la vista de un periodo
+	 * abierto: adelanta su cierre a ahora y lo deja CERRADO, para poder crear otro. 409 si no está abierto.
+	 */
+	@PostMapping("/{id}/terminar")
+	public FormularioPeriodoMatricula terminar(@PathVariable UUID id) {
+		return servicio.terminar(id);
 	}
 
 	/**

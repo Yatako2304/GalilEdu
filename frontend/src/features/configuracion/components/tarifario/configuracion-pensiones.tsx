@@ -14,6 +14,11 @@ import { FormularioTarifario } from './formulario-tarifario';
 import { SelectorAnio } from './selector-anio';
 
 const PARAMETRO_ANIO = 'anioEscolarId';
+const PARAMETRO_VOLVER = 'volver';
+
+/** Solo rutas de la app (`/app/…`): un `?volver=` armado a mano no puede llevar a otro sitio. */
+const rutaDeRegreso = (volver: string | null) =>
+  volver && volver.startsWith('/app/') ? volver : undefined;
 
 // Lo escrito y no confirmado se pierde (no hay "Guardar"), así que se protege al salir de la pantalla (enlaces, atrás
 // del navegador), al cerrar o recargar la pestaña y al cambiar de año en el selector.
@@ -56,8 +61,18 @@ export const ConfiguracionPensiones = ({
     return () => window.removeEventListener('beforeunload', avisar);
   }, [hayPendientes, pestana]);
 
+  // A dónde regresa «Volver»: la pantalla que abrió el tarifario (p. ej. el formulario de un periodo de matrícula).
+  const volver = rutaDeRegreso(parametros.get(PARAMETRO_VOLVER));
+
+  // Al cambiar de año se conserva `?volver=`.
   const cambiarAnio = (anioEscolarId: string) =>
-    setParametros({ [PARAMETRO_ANIO]: anioEscolarId }, { replace: true });
+    setParametros(
+      {
+        [PARAMETRO_ANIO]: anioEscolarId,
+        ...(volver ? { [PARAMETRO_VOLVER]: volver } : {}),
+      },
+      { replace: true },
+    );
 
   const elegirAnio = (anioEscolarId: string) => {
     if (anioEscolarId === anio?.id) return;
@@ -123,6 +138,7 @@ export const ConfiguracionPensiones = ({
               // Al cambiar de año o recargarse el tarifario, el formulario vuelve a abrir con lo guardado.
               key={`${tarifario.data.anioEscolarId}-${tarifario.dataUpdatedAt}`}
               tarifario={tarifario.data}
+              rutaVolver={volver}
               onPendientesChange={setHayPendientes}
             />
           )}

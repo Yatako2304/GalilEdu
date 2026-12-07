@@ -51,7 +51,7 @@ const AccionesFila = ({ fila }: { fila: FilaPeriodoMatricula }) => {
               </span>
             )}
           </DropdownMenuItem>
-          {/* Un periodo abierto también ofrece "Editar": abre su vista de solo lectura con el aviso. */}
+          {/* En un periodo abierto, "Editar" solo cambia las vacantes por sección. */}
           {fila.estado !== 'CERRADO' && (
             <DropdownMenuItem
               onSelect={() =>
