@@ -93,7 +93,8 @@ public class ServicioHorarios {
 	/** Los años escolares para el selector del Coordinador, del más reciente al más antiguo. */
 	@Transactional(readOnly = true)
 	public List<AnioParaHorarios> aniosEscolares() {
-		return aniosYSecciones.anios().stream().map(a -> new AnioParaHorarios(a.id(), a.anio(), a.estado())).toList();
+		return aniosYSecciones.anios().stream()
+				.map(a -> new AnioParaHorarios(a.id(), a.anio(), a.estado(), a.fechaInicio(), a.fechaFin())).toList();
 	}
 
 	/** Los grados del año con sus secciones para los selectores del Coordinador. 404 si el año no existe. */

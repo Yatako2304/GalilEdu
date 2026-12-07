@@ -1,5 +1,6 @@
 package com.galiledu.horarios.aplicacion;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -85,8 +86,12 @@ public final class DtosHorarios {
 
 	// ---------- Selectores de año, grado y sección (el Coordinador no entra a /configuracion) ----------
 
-	/** GET /horarios/anios-escolares: lo que el selector de año necesita. */
-	public record AnioParaHorarios(UUID id, int anio, String estado) {
+	/**
+	 * GET /horarios/anios-escolares: lo que el selector de año necesita. Las fechas sirven para elegir el año por
+	 * defecto
+	 * cuando no hay uno ACTIVO (el que incluye hoy o el próximo en empezar).
+	 */
+	public record AnioParaHorarios(UUID id, int anio, String estado, LocalDate fechaInicio, LocalDate fechaFin) {
 	}
 
 	public record SeccionParaHorarios(UUID id, String nombre, String estado) {

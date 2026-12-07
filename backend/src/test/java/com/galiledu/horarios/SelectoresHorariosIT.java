@@ -41,7 +41,10 @@ class SelectoresHorariosIT extends PruebaIntegracion {
 				.andExpect(jsonPath("$[0].anio").value(2027)).andExpect(jsonPath("$[0].estado").value("PLANIFICADO"))
 				.andExpect(jsonPath("$[0].id").value(ANIO_2027))
 				.andExpect(jsonPath("$[?(@.anio==2026)].id", contains(ANIO_2026)))
-				.andExpect(jsonPath("$[?(@.anio==2026)].estado", contains("ACTIVO")));
+				.andExpect(jsonPath("$[?(@.anio==2026)].estado", contains("ACTIVO")))
+				// Las fechas permiten elegir el año por defecto cuando no hay uno ACTIVO.
+				.andExpect(jsonPath("$[?(@.anio==2026)].fechaInicio", contains("2026-03-02")))
+				.andExpect(jsonPath("$[?(@.anio==2026)].fechaFin", contains("2026-12-18")));
 	}
 
 	@DisplayName("El coordinador ve los grados con sus secciones del año")

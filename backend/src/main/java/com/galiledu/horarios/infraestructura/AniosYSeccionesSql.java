@@ -1,5 +1,6 @@
 package com.galiledu.horarios.infraestructura;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,9 +27,11 @@ public class AniosYSeccionesSql implements AniosYSecciones {
 
 	@Override
 	public List<AnioLeido> anios() {
-		return jdbc.sql("SELECT id, anio, estado FROM configuracion.anio_escolar ORDER BY anio DESC")
+		return jdbc.sql(
+				"SELECT id, anio, estado, fecha_inicio, fecha_fin FROM configuracion.anio_escolar ORDER BY anio DESC")
 				.query((r, fila) -> new AnioLeido(r.getObject("id", UUID.class), r.getInt("anio"),
-						r.getString("estado")))
+						r.getString("estado"), r.getObject("fecha_inicio", LocalDate.class),
+						r.getObject("fecha_fin", LocalDate.class)))
 				.list();
 	}
 

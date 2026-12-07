@@ -201,6 +201,51 @@ test('muestra la jornada de la estructura de secundaria y las reservas', async (
   expect(screen.getByText('09/12/2026')).toBeInTheDocument();
 });
 
+test('sin año activo muestra el que está en curso por fechas, no el más reciente', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 6, 12, 0, 0));
+  usarApi();
+  server.use(
+    http.get(`${API}/horarios/anios-escolares`, () =>
+      HttpResponse.json([
+        {
+          id: 'a28',
+          anio: 2028,
+          estado: 'PLANIFICADO',
+          fechaInicio: '2028-03-01',
+          fechaFin: '2028-12-15',
+        },
+        {
+          id: 'a26',
+          anio: 2026,
+          estado: 'CERRADO',
+          fechaInicio: '2026-03-02',
+          fechaFin: '2026-12-18',
+        },
+        {
+          id: 'a22',
+          anio: 2022,
+          estado: 'PLANIFICADO',
+          fechaInicio: '2026-12-06',
+          fechaFin: '2026-12-19',
+        },
+      ]),
+    ),
+    http.get(`${API}/horarios/anios-escolares/a22/secciones`, () =>
+      HttpResponse.json([]),
+    ),
+  );
+  try {
+    await renderizar();
+
+    expect(
+      await screen.findByText('Coordinador · Año académico 2022'),
+    ).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('los accesos rápidos llevan solo a pantallas del coordinador', async () => {
   usarApi();
   await renderizar();
