@@ -117,8 +117,11 @@ public final class DtosAcademico {
 
 	// ---------- Plan de evaluación (HU-56) ----------
 
-	/** Selector "Año escolar 2027 · Planificado" de CI-17/CI-20. */
-	public record AnioEscolarOpcion(UUID id, int anio, String estado) {
+	/**
+	 * Selector "Año escolar 2027 · Planificado" de CI-17/CI-20. Las fechas sirven para elegir el año por defecto cuando
+	 * no hay uno ACTIVO.
+	 */
+	public record AnioEscolarOpcion(UUID id, int anio, String estado, LocalDate fechaInicio, LocalDate fechaFin) {
 	}
 
 	public record DocenteOpcion(UUID id, String nombre, String codigo, String documento) {

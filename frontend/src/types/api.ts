@@ -529,6 +529,9 @@ export type AnioEscolarOpcion = {
   id: string;
   anio: number;
   estado: EstadoAnioEscolar;
+  /** yyyy-mm-dd: para elegir el año por defecto cuando no hay uno ACTIVO. */
+  fechaInicio: string;
+  fechaFin: string;
 };
 
 /** `codigo` es el usuario (U20260004) y `documento`, su número de documento: el buscador también los lee. */

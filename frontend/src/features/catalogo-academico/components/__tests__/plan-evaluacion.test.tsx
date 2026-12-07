@@ -26,8 +26,20 @@ import { PlanEvaluacion } from '../plan-evaluacion';
 // Figma > Personal Administrativo > CI-17 y CI-20 · Plan de evaluación (HU-56)
 
 const anios: AnioEscolarOpcion[] = [
-  { id: 'a27', anio: 2027, estado: 'PLANIFICADO' },
-  { id: 'a26', anio: 2026, estado: 'ACTIVO' },
+  {
+    id: 'a27',
+    anio: 2027,
+    estado: 'PLANIFICADO',
+    fechaInicio: '2027-03-01',
+    fechaFin: '2027-12-17',
+  },
+  {
+    id: 'a26',
+    anio: 2026,
+    estado: 'ACTIVO',
+    fechaInicio: '2026-03-02',
+    fechaFin: '2026-12-18',
+  },
 ];
 
 const plan1ro: PlanGrado = {

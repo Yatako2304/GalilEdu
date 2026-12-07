@@ -1,3 +1,5 @@
+import { anioPorDefecto } from '@/utils/anio-por-defecto';
+
 import { useHorarioSeccion } from './horario-seccion';
 import { useReservas } from './reservas';
 import { useAniosParaHorarios, useGradosParaHorarios } from './selectores';
@@ -9,8 +11,7 @@ import { useAniosParaHorarios, useGradosParaHorarios } from './selectores';
  */
 export const useResumenHorariosCoordinador = () => {
   const anios = useAniosParaHorarios();
-  const anio =
-    anios.data?.find((a) => a.estado === 'ACTIVO') ?? anios.data?.[0];
+  const anio = anioPorDefecto(anios.data ?? []);
   const grados = useGradosParaHorarios(anio?.id);
   const ordenados = [...(grados.data ?? [])].sort((a, b) =>
     a.nivel === b.nivel

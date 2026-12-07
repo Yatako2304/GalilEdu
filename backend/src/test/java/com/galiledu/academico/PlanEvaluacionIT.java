@@ -1,5 +1,6 @@
 package com.galiledu.academico;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -362,6 +363,17 @@ class PlanEvaluacionIT extends PruebaIntegracion {
 				.andExpect(jsonPath("$.cursos.length()").value(16));
 		mvc.perform(conToken(delete("/planes-evaluacion/" + idPlan("Computación")), coordinador))
 				.andExpect(status().isNoContent());
+	}
+
+	@DisplayName("Los años del selector traen su estado y sus fechas, del más reciente al más antiguo")
+	@Test
+	void losAniosDelSelectorTraenSuEstadoYSusFechas() throws Exception {
+		mvc.perform(conToken(get("/planes-evaluacion/anios"), personal))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].anio").value(2027))
+				.andExpect(jsonPath("$[?(@.anio==2026)].estado", contains("ACTIVO")))
+				.andExpect(jsonPath("$[?(@.anio==2026)].fechaInicio", contains("2026-03-02")))
+				.andExpect(jsonPath("$[?(@.anio==2026)].fechaFin", contains("2026-12-18")));
 	}
 
 	@DisplayName("Otros roles reciben403")

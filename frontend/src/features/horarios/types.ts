@@ -117,6 +117,9 @@ export type AnioParaHorarios = {
   id: string;
   anio: number;
   estado: 'PLANIFICADO' | 'ACTIVO' | 'CERRADO';
+  /** yyyy-mm-dd: para elegir el año por defecto cuando no hay uno ACTIVO. */
+  fechaInicio: string;
+  fechaFin: string;
 };
 
 export type SeccionParaHorarios = {
