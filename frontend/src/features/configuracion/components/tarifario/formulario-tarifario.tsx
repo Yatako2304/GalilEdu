@@ -26,6 +26,8 @@ import { PoliticaMorosidad } from './politica-morosidad';
 
 type FormularioTarifarioProps = {
   tarifario: TarifarioVista;
+  /** A dónde lleva «Volver». Sin ella, a Pensiones. */
+  rutaVolver?: string;
   /** Avisa si hay cambios sin confirmar, para que la pantalla los proteja al salir o al cambiar de año. */
   onPendientesChange?: (hayPendientes: boolean) => void;
 };
@@ -41,6 +43,7 @@ const TEXTO_DESACTUALIZADO_SOLO_LECTURA =
 // compromisos de pago) los campos quedan deshabilitados y no hay botón de confirmar.
 export const FormularioTarifario = ({
   tarifario,
+  rutaVolver,
   onPendientesChange,
 }: FormularioTarifarioProps) => {
   const { addNotification } = useNotifications();
@@ -121,7 +124,7 @@ export const FormularioTarifario = ({
 
       <div className="flex justify-end gap-3">
         <Button asChild variant="outline">
-          <Link to={paths.app.administrativo.pensiones.getHref()}>
+          <Link to={rutaVolver ?? paths.app.administrativo.pensiones.getHref()}>
             <ArrowLeft className="size-4" aria-hidden="true" />
             Volver
           </Link>

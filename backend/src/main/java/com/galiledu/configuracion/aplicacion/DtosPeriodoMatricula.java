@@ -32,6 +32,10 @@ public final class DtosPeriodoMatricula {
 	public record VacanteSeccion(UUID seccionId, Integer capacidad) {
 	}
 
+	/** "Editar" de un periodo ABIERTO: solo las vacantes por sección. */
+	public record SolicitudVacantes(List<VacanteSeccion> vacantes) {
+	}
+
 	public record DocumentoSolicitud(UUID id, String nombre, String descripcion) {
 	}
 

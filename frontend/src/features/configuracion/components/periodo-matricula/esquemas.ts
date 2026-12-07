@@ -9,7 +9,7 @@ import { normalizarHora } from './formato';
 
 // Reglas del formulario "Nuevo periodo de matrícula" (HU-23). Son las mismas que valida el backend, con sus mismos
 // mensajes, y se muestran bajo el campo que corresponde. No se usa el reloj del navegador: que el inicio no sea
-// anterior a "ahora" lo decide el backend.
+// de un día anterior a hoy (en Lima; hoy a una hora que ya pasó sí vale) lo decide el backend.
 
 export const CAPACIDAD_MINIMA = 1;
 export const CAPACIDAD_MAXIMA = 45;

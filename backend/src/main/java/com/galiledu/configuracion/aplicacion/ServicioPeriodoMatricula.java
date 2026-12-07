@@ -31,6 +31,7 @@ import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.FormularioPeri
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.PeriodoVigente;
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.SeccionVacante;
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.SolicitudPeriodoMatricula;
+import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.SolicitudVacantes;
 import com.galiledu.configuracion.aplicacion.DtosPeriodoMatricula.VacanteSeccion;
 import com.galiledu.configuracion.aplicacion.DtosSecciones.SeccionConVacantes;
 import com.galiledu.configuracion.aplicacion.DtosSecciones.SolicitudCapacidad;
@@ -231,6 +232,37 @@ public class ServicioPeriodoMatricula {
 		}
 		periodos.delete(periodo);
 		periodos.flush();
+	}
+
+	/**
+	 * "Editar" de un periodo ABIERTO (o PROGRAMADO): cambia solo las vacantes, con las mismas reglas que al guardar el
+	 * periodo. 409 si ya cerró; 400 si una vacante no es válida (no se cambia ninguna).
+	 */
+	@Transactional
+	public FormularioPeriodoMatricula editarVacantes(UUID periodoId, SolicitudVacantes solicitud) {
+		Instant ahora = reloj.instant();
+		PeriodoMatricula periodo = buscar(periodoId);
+		AnioEscolar anio = buscarAnio(periodo.getAnioEscolarId());
+		traducir(() -> periodo.exigirVacantesEditables(ahora));
+		if (solicitud == null || solicitud.vacantes() == null || solicitud.vacantes().isEmpty()) {
+			throw ExcepcionNegocio.invalido("Indica las vacantes de las secciones.");
+		}
+		validarVacantes(anio, secciones.listarSeccionesActivasConVacantes(anio.getId()), solicitud.vacantes());
+		aplicarVacantes(solicitud.vacantes());
+		return formulario(anio, periodo, ahora);
+	}
+
+	/**
+	 * "Terminar periodo": cierra ahora un periodo ABIERTO (409 si está PROGRAMADO o CERRADO). Las matrículas ya hechas
+	 * se conservan; solo deja de recibir nuevas.
+	 */
+	@Transactional
+	public FormularioPeriodoMatricula terminar(UUID periodoId) {
+		Instant ahora = reloj.instant();
+		PeriodoMatricula periodo = buscar(periodoId);
+		traducir(() -> periodo.terminar(ahora));
+		periodos.saveAndFlush(periodo);
+		return formulario(buscarAnio(periodo.getAnioEscolarId()), periodo, ahora);
 	}
 
 	// ---------- Plantillas ----------

@@ -7,6 +7,7 @@ import {
   Pagina,
   FilaPeriodoMatricula,
   SolicitudPeriodoMatricula,
+  VacanteSolicitud,
 } from '@/types/api';
 
 import {
@@ -90,6 +91,42 @@ export const useEliminarPeriodoMatricula = (onSuccess?: () => void) => {
     onSuccess: async () => {
       await refrescar();
       onSuccess?.();
+    },
+  });
+};
+
+// PUT /configuracion/periodos-matricula/{id}/vacantes (Editar de un periodo ABIERTO: solo las vacantes)
+export const useEditarVacantesPeriodo = (
+  onSuccess?: (periodo: FormularioPeriodoMatricula) => void,
+) => {
+  const refrescar = useRefrescarPeriodos();
+  return useMutation({
+    mutationFn: ({
+      id,
+      vacantes,
+    }: {
+      id: string;
+      vacantes: VacanteSolicitud[];
+    }): Promise<FormularioPeriodoMatricula> =>
+      api.put(`${RUTA}/${id}/vacantes`, { vacantes }),
+    onSuccess: async (periodo) => {
+      await refrescar();
+      onSuccess?.(periodo);
+    },
+  });
+};
+
+// POST /configuracion/periodos-matricula/{id}/terminar (solo ABIERTO): adelanta el cierre a ahora y lo deja CERRADO
+export const useTerminarPeriodoMatricula = (
+  onSuccess?: (periodo: FormularioPeriodoMatricula) => void,
+) => {
+  const refrescar = useRefrescarPeriodos();
+  return useMutation({
+    mutationFn: (id: string): Promise<FormularioPeriodoMatricula> =>
+      api.post(`${RUTA}/${id}/terminar`),
+    onSuccess: async (periodo) => {
+      await refrescar();
+      onSuccess?.(periodo);
     },
   });
 };

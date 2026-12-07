@@ -14,8 +14,8 @@ type PeriodoExistenteProps = {
   modo: 'ver' | 'editar';
 };
 
-// Figma > pantalla 13 > "Ver" (solo lectura) y edición de un periodo (HU-23). Solo un periodo PROGRAMADO se edita: el
-// de un ABIERTO redirige a "Ver", donde el aviso explica por qué.
+// Figma > pantalla 13 > "Ver" (solo lectura) y edición de un periodo (HU-23). Un periodo PROGRAMADO se edita entero;
+// de uno ABIERTO solo las vacantes (abrir cupos con la matrícula en curso); el de uno CERRADO redirige a "Ver".
 export const PeriodoExistente = ({
   periodoId,
   modo,
@@ -36,7 +36,12 @@ export const PeriodoExistente = ({
       </Alert>
     );
   }
-  if (modo === 'editar' && !periodo.data.editable) {
+  // De un periodo ABIERTO solo se editan las vacantes; uno CERRADO ya no se edita.
+  const soloVacantes =
+    modo === 'editar' &&
+    !periodo.data.editable &&
+    periodo.data.estado === 'ABIERTO';
+  if (modo === 'editar' && !periodo.data.editable && !soloVacantes) {
     return (
       <Navigate
         replace
@@ -51,6 +56,7 @@ export const PeriodoExistente = ({
       key={periodo.dataUpdatedAt}
       periodo={periodo.data}
       soloLectura={modo === 'ver'}
+      soloVacantes={soloVacantes}
     />
   );
 };
