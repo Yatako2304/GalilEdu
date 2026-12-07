@@ -23,7 +23,7 @@ Figma: Coordinador › «HU-45: Asignación de docente y curso a un bloque de ho
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| GET | `/horarios/anios-escolares` | Años para el selector: `{id, anio, estado}` (los de `/configuracion` son solo del Personal administrativo) |
+| GET | `/horarios/anios-escolares` | Años para el selector: `{id, anio, estado, fechaInicio, fechaFin}` (los de `/configuracion` son solo del Personal administrativo). Sin año ACTIVO, el frontend elige por defecto el que incluye hoy o el próximo en empezar (`utils/anio-por-defecto.ts`). |
 | GET | `/horarios/anios-escolares/{anioId}/secciones` | Los grados del catálogo con sus secciones del año. 404 si el año no existe |
 | GET | `/horarios/secciones/{seccionId}` | La matriz: sección, `version` (null si no hay horario), `editable` (false con el año cerrado), estructura, jornada y celdas con curso, docente, ambiente y `cruces`. Sin horario guardado usa la estructura principal del nivel y no escribe nada. 404; 409 si no hay horario ni principal |
 | GET | `/horarios/secciones/{seccionId}/opciones` | Cursos del plan con `horasSemanales`, `horasAsignadas` y docente, y ambientes activos |

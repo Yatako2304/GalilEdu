@@ -86,7 +86,8 @@ public class ServicioPlanEvaluacion {
 
 	@Transactional(readOnly = true)
 	public List<AnioEscolarOpcion> anios() {
-		return consultas.aniosEscolares().stream().map(a -> new AnioEscolarOpcion(a.id(), a.anio(), a.estado()))
+		return consultas.aniosEscolares().stream()
+				.map(a -> new AnioEscolarOpcion(a.id(), a.anio(), a.estado(), a.fechaInicio(), a.fechaFin()))
 				.toList();
 	}
 

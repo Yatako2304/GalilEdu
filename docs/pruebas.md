@@ -15,9 +15,9 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
 | [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 661 | 515 | 1176 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
-| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 348 | 140 | 488 |
-| [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 225 | 234 |
-| **Total** | **1764** | **1302** | **3066** |
+| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 349 | 140 | 489 |
+| [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 232 | 241 |
+| **Total** | **1765** | **1309** | **3074** |
 
 Cómo correrlas:
 
@@ -3701,7 +3701,7 @@ cd frontend && npm test
 
 ## Académico (calificaciones, catálogo, ambientes)
 
-348 pruebas de backend y 140 de frontend.
+349 pruebas de backend y 140 de frontend.
 
 ### Backend
 
@@ -3957,7 +3957,7 @@ cd frontend && npm test
 - Otros roles reciben403
 - Sin sesión da401
 
-#### Plan evaluación · integración (19)
+#### Plan evaluación · integración (20)
 
 `backend/src/test/java/com/galiledu/academico/PlanEvaluacionIT.java`
 
@@ -3979,6 +3979,7 @@ cd frontend && npm test
 - Copia el plan a un grado vacio sin docentes
 - Solo copia a un plan vacio y salta cursos inactivos
 - El coordinador también gestiona el plan
+- Los años del selector traen su estado y sus fechas, del más reciente al más antiguo
 - Otros roles reciben403
 
 #### Reporte competencias · unitaria (9)
@@ -4429,7 +4430,7 @@ cd frontend && npm test
 
 ## Base común (rutas, componentes, utilidades)
 
-9 pruebas de backend y 225 de frontend.
+9 pruebas de backend y 232 de frontend.
 
 ### Backend
 
@@ -4596,12 +4597,13 @@ cd frontend && npm test
 - al elegir otro hijo cambia sus datos y deja de avisar si no debe
 - los accesos rápidos incluyen Familia
 
-#### Inicio (coordinador) (3)
+#### Inicio (coordinador) (4)
 
 `frontend/src/app/routes/app/coordinador/__tests__/inicio.test.tsx`
 
 - avisa del área con poco logro esperado usando el último periodo con notas
 - muestra la jornada de la estructura de secundaria y las reservas
+- sin año activo muestra el que está en curso por fechas, no el más reciente
 - los accesos rápidos llevan solo a pantallas del coordinador
 
 #### Inicio (docente) (3)
@@ -4927,6 +4929,17 @@ cd frontend && npm test
 - acepta usuarios con varios roles (docente + tutor)
 - muestra el fallback si el rol no coincide
 - respeta policyCheck
+
+#### Año por defecto (6)
+
+`frontend/src/utils/__tests__/anio-por-defecto.test.ts`
+
+- elige el año ACTIVO aunque haya otros más recientes
+- sin año activo elige el que incluye hoy y no el más reciente
+- un año CERRADO no cuenta como en curso aunque hoy esté entre sus fechas
+- si ninguno incluye hoy, elige el próximo en empezar
+- si todos ya pasaron, elige el primero de la lista (el más reciente)
+- sin años no elige ninguno
 
 #### Restringir entrada (13)
 

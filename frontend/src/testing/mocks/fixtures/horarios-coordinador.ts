@@ -18,7 +18,13 @@ const anio = (
   id: string,
   numero: number,
   estado: AnioParaHorarios['estado'],
-): AnioParaHorarios => ({ id, anio: numero, estado });
+): AnioParaHorarios => ({
+  id,
+  anio: numero,
+  estado,
+  fechaInicio: `${numero}-03-01`,
+  fechaFin: `${numero}-12-15`,
+});
 
 // Del más reciente al más antiguo, como GET /horarios/anios-escolares.
 export const aniosCoordinador: AnioParaHorarios[] = [

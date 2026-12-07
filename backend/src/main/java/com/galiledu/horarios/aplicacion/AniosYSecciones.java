@@ -1,5 +1,6 @@
 package com.galiledu.horarios.aplicacion;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,7 +13,7 @@ import java.util.UUID;
  */
 public interface AniosYSecciones {
 	/** Un año escolar. {@code estado} es PLANIFICADO, ACTIVO o CERRADO. */
-	record AnioLeido(UUID id, int anio, String estado) {
+	record AnioLeido(UUID id, int anio, String estado, LocalDate fechaInicio, LocalDate fechaFin) {
 	}
 
 	/** Una sección de un grado. {@code estado} es ACTIVA o INACTIVA. */

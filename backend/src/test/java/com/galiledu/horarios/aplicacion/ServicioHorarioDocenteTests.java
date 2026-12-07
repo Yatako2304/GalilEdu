@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -146,7 +147,8 @@ class ServicioHorarioDocenteTests {
 	@DisplayName("Un año inexistente responde404")
 	@Test
 	void unAnioInexistenteResponde404() {
-		when(anios.anios()).thenReturn(List.of(new AnioLeido(ANIO_2027, 2027, "ACTIVO")));
+		when(anios.anios()).thenReturn(List
+				.of(new AnioLeido(ANIO_2027, 2027, "ACTIVO", LocalDate.of(2027, 3, 1), LocalDate.of(2027, 12, 17))));
 
 		assertThatThrownBy(() -> servicio.horarioDelDocente(DOCENTE, UUID.randomUUID()))
 				.isInstanceOfSatisfying(ExcepcionNegocio.class, e -> {
@@ -158,7 +160,8 @@ class ServicioHorarioDocenteTests {
 	@DisplayName("Un año sin clases devuelve horarios vacio con los datos del año")
 	@Test
 	void unAnioSinClasesDevuelveHorariosVacioConLosDatosDelAnio() {
-		when(anios.anios()).thenReturn(List.of(new AnioLeido(ANIO_2026, 2026, "CERRADO")));
+		when(anios.anios()).thenReturn(List
+				.of(new AnioLeido(ANIO_2026, 2026, "CERRADO", LocalDate.of(2026, 3, 2), LocalDate.of(2026, 12, 18))));
 		when(clases.clasesDe(DOCENTE, ANIO_2026)).thenReturn(List.of());
 
 		HorarioDocente h = servicio.horarioDelDocente(DOCENTE, ANIO_2026);
