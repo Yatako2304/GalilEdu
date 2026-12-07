@@ -24,6 +24,7 @@ import { Table } from '@/components/ui/table';
 import { Tag } from '@/components/ui/tag';
 import { GRADOS_POR_NIVEL } from '@/config/catalogos';
 import { EstadoAnioEscolar, PlanCursoResumen, PlanGrado } from '@/types/api';
+import { anioPorDefecto } from '@/utils/anio-por-defecto';
 import { cn } from '@/utils/cn';
 
 import { useAniosEscolares, usePlanGrado } from '../api/plan-evaluacion';
@@ -70,12 +71,8 @@ export const PlanEvaluacion = () => {
   const [grado, setGrado] = React.useState('SEC-1');
   const [modal, setModal] = React.useState<Modal | null>(null);
 
-  // Por defecto, el año activo (o el más reciente).
-  const anioElegido =
-    anioId ||
-    anios.data?.find((a) => a.estado === 'ACTIVO')?.id ||
-    anios.data?.[0]?.id ||
-    '';
+  // Por defecto, el activo; si no hay, el que está en curso por fechas o el próximo en empezar.
+  const anioElegido = anioId || anioPorDefecto(anios.data ?? [])?.id || '';
   const anio = anios.data?.find((a) => a.id === anioElegido);
   const plan = usePlanGrado(
     anioElegido ? { anioEscolarId: anioElegido, grado } : null,

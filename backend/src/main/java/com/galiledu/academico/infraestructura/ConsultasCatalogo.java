@@ -1,5 +1,6 @@
 package com.galiledu.academico.infraestructura;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,7 +25,7 @@ public class ConsultasCatalogo {
 	}
 
 	public record AnioEscolar(UUID id, int anio, String estado, Escala escala, ReglaNota reglaNota,
-			Consolidacion consolidacion) {
+			Consolidacion consolidacion, LocalDate fechaInicio, LocalDate fechaFin) {
 		public boolean estaCerrado() {
 			return "CERRADO".equals(estado);
 		}
@@ -62,7 +63,7 @@ public class ConsultasCatalogo {
 	public List<AnioEscolar> aniosEscolares() {
 		return jdbc.sql("""
 				SELECT id, anio, estado, escala_evaluacion AS escala, regla_nota,
-				       consolidacion_periodos AS consolidacion
+				       consolidacion_periodos AS consolidacion, fecha_inicio, fecha_fin
 				FROM configuracion.anio_escolar
 				ORDER BY anio DESC""")
 				.query(AnioEscolar.class).list();
@@ -71,7 +72,7 @@ public class ConsultasCatalogo {
 	public Optional<AnioEscolar> anioEscolar(UUID id) {
 		return jdbc.sql("""
 				SELECT id, anio, estado, escala_evaluacion AS escala, regla_nota,
-				       consolidacion_periodos AS consolidacion
+				       consolidacion_periodos AS consolidacion, fecha_inicio, fecha_fin
 				FROM configuracion.anio_escolar WHERE id = ?""").param(id)
 				.query(AnioEscolar.class).optional();
 	}
