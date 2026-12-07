@@ -87,8 +87,8 @@ class MatriculaContinuadoresIT extends PruebaIntegracion {
 	void unContinuadorApareceConElGradoSiguiente() throws Exception {
 		buscar("Sofía Paredes")
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].grado").value("5.° de secundaria"));
+				.andExpect(jsonPath("$.estudiantes", hasSize(1)))
+				.andExpect(jsonPath("$.estudiantes[0].grado").value("5.° de secundaria"));
 	}
 
 	@DisplayName("Al pasar de 6.° de primaria sigue en 1.° de secundaria")
@@ -106,7 +106,7 @@ class MatriculaContinuadoresIT extends PruebaIntegracion {
 	@DisplayName("Quien cursó 5.° de secundaria egresa y no se matricula")
 	@Test
 	void quienCursoQuintoDeSecundariaEgresa() throws Exception {
-		buscar("Valeria").andExpect(jsonPath("$", empty()));
+		buscar("Valeria").andExpect(jsonPath("$.estudiantes", empty()));
 		mvc.perform(conToken(get("/matricula/periodos/{id}/estudiantes/{e}/preparacion", periodoDe(2027), VALERIA),
 				token(PERSONAL_ADMINISTRATIVO)))
 				.andExpect(status().isBadRequest())
@@ -118,8 +118,8 @@ class MatriculaContinuadoresIT extends PruebaIntegracion {
 	void unInscritoSinMatricularApareceConSuGrado() throws Exception {
 		estudiante(2026, "SEC-2", "Rodrigo");
 		buscar("Rodrigo")
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].grado").value("2.° de secundaria"));
+				.andExpect(jsonPath("$.estudiantes", hasSize(1)))
+				.andExpect(jsonPath("$.estudiantes[0].grado").value("2.° de secundaria"));
 	}
 
 	@DisplayName("Un matriculado hace dos años que no siguió no aparece")
@@ -131,14 +131,14 @@ class MatriculaContinuadoresIT extends PruebaIntegracion {
 				VALUES (CAST(? AS uuid), 2025, DATE '2025-03-01', DATE '2025-12-20', 'BIMESTRAL', 'CERRADO')
 				ON CONFLICT DO NOTHING""").param(ANIO_2025).update();
 		matricula(andres, ANIO_2025, "SEC-1", "MATRICULADO", "NUEVO");
-		buscar("Andrés").andExpect(jsonPath("$", empty()));
+		buscar("Andrés").andExpect(jsonPath("$.estudiantes", empty()));
 	}
 
 	@DisplayName("Un inscrito para un año posterior al periodo no aparece")
 	@Test
 	void unInscritoParaUnAnioPosteriorNoAparece() throws Exception {
 		estudiante(2028, "SEC-1", "Bruno");
-		buscar("Bruno").andExpect(jsonPath("$", empty()));
+		buscar("Bruno").andExpect(jsonPath("$.estudiantes", empty()));
 	}
 
 	@DisplayName("La matrícula del continuador se registra en el grado siguiente como continuador")
@@ -171,7 +171,7 @@ class MatriculaContinuadoresIT extends PruebaIntegracion {
 
 		assertThat(fichaDe(SOFIA)).isEqualTo("2027 SEC-5");
 		// Con la ficha en 2027 y su matrícula de ese año, ya no se ofrece para 2027.
-		buscar("Sofía Paredes").andExpect(jsonPath("$", empty()));
+		buscar("Sofía Paredes").andExpect(jsonPath("$.estudiantes", empty()));
 	}
 
 	@DisplayName("El apoderado de un continuador puede iniciar su matrícula y ve el grado siguiente")

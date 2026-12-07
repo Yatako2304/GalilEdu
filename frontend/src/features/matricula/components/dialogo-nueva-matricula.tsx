@@ -230,10 +230,10 @@ const BuscadorDeEstudiantes = ({
 }) => {
   const [texto, setTexto] = React.useState('');
   const busqueda = useDebouncedValue(texto.trim());
-  const { data: resultados = [], isLoading } = useBuscarEstudiantes(
-    periodoId,
-    busqueda,
-  );
+  const { data, isLoading } = useBuscarEstudiantes(periodoId, busqueda);
+  const resultados = data?.estudiantes ?? [];
+  // El backend lista hasta 50: con más, se avisa cuántos hay y se pide buscar.
+  const hayMas = !!data && data.total > resultados.length;
 
   return (
     <div className="space-y-3">
@@ -269,6 +269,14 @@ const BuscadorDeEstudiantes = ({
           </li>
         ))}
       </ul>
+      {hayMas && (
+        <p className="text-body-4 text-content-tertiary" role="status">
+          Mostrando {resultados.length} de {data.total}.{' '}
+          {busqueda
+            ? 'Escribe más del nombre o el DNI completo para acotar.'
+            : 'Escribe un nombre o DNI para encontrar al alumno.'}
+        </p>
+      )}
       {!isLoading && resultados.length === 0 && (
         <p className="text-body-4 text-content-tertiary">
           {busqueda

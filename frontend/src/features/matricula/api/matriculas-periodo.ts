@@ -7,7 +7,7 @@ import {
 
 import { api } from '@/lib/api-client';
 import {
-  EstudianteSinMatricula,
+  BusquedaEstudiantes,
   FilaMatriculaPeriodo,
   MatriculaCreada,
   Pagina,
@@ -61,11 +61,11 @@ export const useMatriculasDelPeriodo = (
     enabled: !!periodoId,
   });
 
-// GET /matricula/periodos/{id}/estudiantes?texto= · buscador de "Nueva matrícula"
+// GET /matricula/periodos/{id}/estudiantes?texto= · buscador de "Nueva matrícula": hasta 50 y el total
 export const useBuscarEstudiantes = (periodoId: string, texto: string) =>
   useQuery({
     queryKey: ['matricula', 'periodo', periodoId, 'estudiantes', texto],
-    queryFn: (): Promise<EstudianteSinMatricula[]> =>
+    queryFn: (): Promise<BusquedaEstudiantes> =>
       api.get(`/matricula/periodos/${periodoId}/estudiantes`, {
         params: texto ? { texto } : {},
       }),

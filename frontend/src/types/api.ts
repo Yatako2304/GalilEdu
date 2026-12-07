@@ -2119,6 +2119,12 @@ export type EstudianteSinMatricula = {
   grado: string;
 };
 
+/** Los primeros alumnos del buscador (hasta 50) y cuántos coinciden en total. */
+export type BusquedaEstudiantes = {
+  estudiantes: EstudianteSinMatricula[];
+  total: number;
+};
+
 /** Sección que el sistema asignaría: la primera del grado con cupo (orden alfabético). */
 export type SeccionAsignada = {
   id: string;

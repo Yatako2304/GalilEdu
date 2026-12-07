@@ -139,6 +139,10 @@ public final class DtosMatricula {
 	public record EstudianteSinMatricula(UUID id, String nombre, String documento, String gradoCodigo, String grado) {
 	}
 
+	/** Los primeros {@code estudiantes} del buscador y cuántos coinciden en total (para avisar que hay más). */
+	public record BusquedaEstudiantes(List<EstudianteSinMatricula> estudiantes, long total) {
+	}
+
 	/** Sección que el sistema asignaría hoy (primera del grado con cupo, en orden alfabético). */
 	public record SeccionAsignada(UUID id, String etiqueta, String tutor, int capacidad, int ocupadas) {
 	}

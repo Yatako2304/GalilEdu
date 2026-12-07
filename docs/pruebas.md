@@ -10,14 +10,14 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 |---|---:|---:|---:|
 | [Estudiantes (inscripción, edición, estado)](#estudiantes-inscripción-edición-estado) | 47 | 81 | 128 |
 | [Usuarios y acceso (login, Google, contraseñas, carga masiva)](#usuarios-y-acceso-login-google-contraseñas-carga-masiva) | 110 | 49 | 159 |
-| [Matrícula](#matrícula) | 124 | 60 | 184 |
+| [Matrícula](#matrícula) | 125 | 62 | 187 |
 | [Pagos y descuentos](#pagos-y-descuentos) | 103 | 53 | 156 |
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
 | [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 661 | 515 | 1176 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
 | [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 349 | 140 | 489 |
 | [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 232 | 241 |
-| **Total** | **1765** | **1309** | **3074** |
+| **Total** | **1766** | **1311** | **3077** |
 
 Cómo correrlas:
 
@@ -521,7 +521,7 @@ cd frontend && npm test
 
 ## Matrícula
 
-124 pruebas de backend y 60 de frontend.
+125 pruebas de backend y 62 de frontend.
 
 ### Backend
 
@@ -662,7 +662,7 @@ cd frontend && npm test
 - Un hijo inscrito para otro año no puede iniciar
 - No inicia la matrícula de un estudiante que no está a su cargo
 
-#### Matrículas período · integración (20)
+#### Matrículas período · integración (21)
 
 `backend/src/test/java/com/galiledu/matricula/MatriculasPeriodoIT.java`
 
@@ -675,6 +675,7 @@ cd frontend && npm test
 - Subir un documento cuenta como actividad de la matrícula
 - Un período que no existe es404
 - El buscador muestra solo a inscritos sin matrícula
+- El buscador lista hasta 50 alumnos y dice cuántos coinciden en total
 - Al elegir al alumno muestra sus datos la sección y los documentos
 - El personal administrativo descarga la plantilla de un documento
 - Con todos los documentos la matrícula nace en validación
@@ -766,11 +767,13 @@ cd frontend && npm test
 - matriculado: el último paso del indicador figura completado
 - una matrícula vigente ofrece registrar el retiro y una retirada muestra su fecha y motivo
 
-#### Diálogo nueva matrícula (9)
+#### Diálogo nueva matrícula (11)
 
 `frontend/src/features/matricula/components/__tests__/dialogo-nueva-matricula.test.tsx`
 
 - se llama "Nueva matrícula" y empieza buscando al alumno
+- si hay más alumnos de los que lista, dice cuántos son y pide buscar
+- si lista a todos, no avisa nada
 - al elegirlo muestra sus datos, su sección y los documentos pendientes
 - cambia la sección propuesta y la envía al guardar
 - sube un documento, lo muestra con Ver y Reemplazar y lo envía al guardar
