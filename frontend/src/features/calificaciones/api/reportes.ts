@@ -117,30 +117,50 @@ export const useUltimoReporteInstitucional = (anio?: AnioReporte) => {
   };
 };
 
-export const useNotasSeccion = (seccionId: string | null) =>
+/**
+ * Quién lee el detalle de una sección (solo lectura): el Coordinador, de cualquier sección, o el tutor o cotutor
+ * (HU-70), solo de las suyas. Las rutas tienen la misma forma bajo prefijos distintos.
+ */
+export type LectorNotas = 'coordinador' | 'tutor';
+
+const RUTA_LECTOR: Record<LectorNotas, string> = {
+  coordinador: reportes,
+  tutor: '/calificaciones/tutor',
+};
+
+export const useNotasSeccion = (
+  seccionId: string | null,
+  lector: LectorNotas = 'coordinador',
+) =>
   useQuery(
     queryOptions({
-      queryKey: ['reportes-notas', 'seccion', seccionId],
+      queryKey: ['reportes-notas', lector, 'seccion', seccionId],
       queryFn: (): Promise<NotasSeccion> =>
-        api.get(`${reportes}/secciones/${seccionId}/notas`),
+        api.get(`${RUTA_LECTOR[lector]}/secciones/${seccionId}/notas`),
       enabled: !!seccionId,
     }),
   );
 
-// Notas de un estudiante para el Coordinador (solo lectura): sus cursos con los ítems calificados por el docente.
-export const useNotasMatricula = (matriculaId: string | null) =>
+// Notas de un estudiante (solo lectura): sus cursos con los ítems calificados por el docente.
+export const useNotasMatricula = (
+  matriculaId: string | null,
+  lector: LectorNotas = 'coordinador',
+) =>
   useQuery(
     queryOptions({
-      queryKey: ['reportes-notas', 'matricula', matriculaId],
+      queryKey: ['reportes-notas', lector, 'matricula', matriculaId],
       queryFn: (): Promise<NotasApoderado> =>
-        api.get(`${reportes}/matriculas/${matriculaId}/notas`),
+        api.get(`${RUTA_LECTOR[lector]}/matriculas/${matriculaId}/notas`),
       enabled: !!matriculaId,
     }),
   );
 
-export const descargarLibretaMatricula = async (matriculaId: string) => {
+export const descargarLibretaMatricula = async (
+  matriculaId: string,
+  lector: LectorNotas = 'coordinador',
+) => {
   const contenido = (await api.get(
-    `${reportes}/matriculas/${matriculaId}/libreta`,
+    `${RUTA_LECTOR[lector]}/matriculas/${matriculaId}/libreta`,
     { responseType: 'blob' },
   )) as Blob;
   descargarBlob(contenido, 'libreta-notas.pdf');
