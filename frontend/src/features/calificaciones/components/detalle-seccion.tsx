@@ -18,20 +18,40 @@ import { NotaNivel } from '@/components/ui/tag';
 import { NotaResultado, NotasCompetencias } from '@/types/api';
 import { cn } from '@/utils/cn';
 
-import { descargarLibretaMatricula, useNotasSeccion } from '../api/reportes';
+import {
+  descargarLibretaMatricula,
+  LectorNotas,
+  useNotasSeccion,
+} from '../api/reportes';
 
 import { NotasEstudiante } from './notas-estudiante';
 
+export type PeriodoElegible = { id: string; nombre: string; empezo: boolean };
+
 type Props = {
   seccionId: string;
-  /** '' = nota final del año. */
-  periodoId: string;
-  /** Las competencias del reporte, en su orden. */
-  competenciaIds: string[];
-  onCerrar: () => void;
+  /** Coordinador: el periodo del reporte ('' = nota final del año). */
+  periodoId?: string;
+  /**
+   * Tutor: los periodos del año para elegir uno (los que aún no empiezan salen deshabilitados). Sin ellos, el detalle
+   * muestra solo el periodo del reporte.
+   */
+  periodos?: PeriodoElegible[];
+  /** Las competencias del reporte, en su orden. Sin ellas, todas las del grado. */
+  competenciaIds?: string[];
+  lector?: LectorNotas;
+  /** Sin él no hay botón de cerrar (la pantalla del tutor no lo abre debajo de un reporte). */
+  onCerrar?: () => void;
 };
 
-type Vista = 'reporte' | 'anio';
+/** Pestañas fijas; las del tutor son el id de cada periodo. */
+const TODO_EL_ANIO = 'anio';
+/** Coordinador: el periodo (o la nota final) que eligió en el reporte. */
+const DEL_REPORTE = 'reporte';
+
+/** El último periodo que ya empezó (el que está en curso o el último terminado). */
+const periodoInicial = (periodos: PeriodoElegible[]) =>
+  [...periodos].reverse().find((p) => p.empezo)?.id ?? TODO_EL_ANIO;
 
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
@@ -40,35 +60,42 @@ const corto = (periodo: { numero: number; nombre: string }) =>
   ROMANOS[periodo.numero - 1] ?? String(periodo.numero);
 
 /**
- * Detalle de una sección del reporte por curso y grado (solo el Coordinador): la nota oficial de cada competencia de
- * cada estudiante, en el periodo del reporte o en todo el año (cada periodo y la final, como un registro consolidado),
- * su libreta y sus ítems. Solo lectura: las notas las cambia el docente. No hay frame en Figma; usa la tabla y la
- * pastilla de nivel del resto del módulo.
+ * Detalle de una sección: la nota oficial de cada competencia de cada estudiante, en un periodo o en todo el año (cada
+ * periodo y la final, como un registro consolidado), su libreta y sus ítems. Lo abre el Coordinador desde el reporte
+ * por curso y grado (HU-63) y lo usa el tutor en sus Calificaciones (HU-70), eligiendo el periodo. Solo lectura: las
+ * notas las cambia el docente. No hay frame en Figma; usa la tabla y la pastilla de nivel del resto del módulo.
  */
 export const DetalleSeccion = ({
   seccionId,
   periodoId,
+  periodos,
   competenciaIds,
+  lector = 'coordinador',
   onCerrar,
 }: Props) => {
-  const { data, isLoading } = useNotasSeccion(seccionId);
+  const { data, isLoading } = useNotasSeccion(seccionId, lector);
   const { addNotification } = useNotifications();
   const [descargando, setDescargando] = React.useState<string>();
-  const [vista, setVista] = React.useState<Vista>('reporte');
+  const [vista, setVista] = React.useState(() =>
+    periodos ? periodoInicial(periodos) : DEL_REPORTE,
+  );
   const [estudiante, setEstudiante] = React.useState<string | null>(null);
 
   const inicio = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => setEstudiante(null), [seccionId]);
   // Se abre debajo del reporte: sin desplazarse, parecía que «Ver estudiantes» no hacía nada.
+  const debajoDelReporte = !!onCerrar;
   React.useEffect(() => {
-    inicio.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  }, [seccionId]);
+    if (debajoDelReporte) {
+      inicio.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }
+  }, [seccionId, debajoDelReporte]);
 
   const descargar = async (matriculaId: string) => {
     setDescargando(matriculaId);
     try {
-      await descargarLibretaMatricula(matriculaId);
+      await descargarLibretaMatricula(matriculaId, lector);
     } catch {
       addNotification({
         type: 'error',
@@ -80,12 +107,31 @@ export const DetalleSeccion = ({
   };
 
   const notas = data?.notas;
-  const periodo = notas?.periodos.find((p) => p.id === periodoId);
+  const todoElAnio = vista === TODO_EL_ANIO;
+  // El Coordinador sigue el periodo del reporte aunque lo cambie con el detalle abierto. '' = nota final del año.
+  const periodoElegido = todoElAnio ? '' : periodos ? vista : (periodoId ?? '');
+  const periodo = notas?.periodos.find((p) => p.id === periodoElegido);
   const competencias =
-    notas?.competencias.filter((c) =>
-      competenciaIds.includes(c.competenciaId),
+    notas?.competencias.filter(
+      (c) => !competenciaIds || competenciaIds.includes(c.competenciaId),
     ) ?? [];
   const vigesimal = notas?.escala === 'VIGESIMAL';
+
+  const pestanas = periodos
+    ? periodos.map((p) => ({
+        value: p.id,
+        label: p.nombre,
+        disabled: !p.empezo,
+        title: p.empezo ? undefined : 'El periodo aún no empieza',
+      }))
+    : [
+        {
+          value: DEL_REPORTE,
+          label:
+            notas?.periodos.find((p) => p.id === periodoId)?.nombre ??
+            'Nota final',
+        },
+      ];
 
   const acciones = (fila: NotasCompetencias['filas'][number]) => (
     <span className="flex items-center gap-1">
@@ -118,13 +164,15 @@ export const DetalleSeccion = ({
       <Card>
         <CardHeader
           action={
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<X className="size-4" />}
-              aria-label="Cerrar el detalle de la sección"
-              onClick={onCerrar}
-            />
+            onCerrar && (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<X className="size-4" />}
+                aria-label="Cerrar el detalle de la sección"
+                onClick={onCerrar}
+              />
+            )
           }
         >
           <CardTitle>
@@ -133,7 +181,7 @@ export const DetalleSeccion = ({
               : 'Notas por estudiante'}
           </CardTitle>
           <p className="mt-1 text-body-4 text-content-quartiary">
-            {vista === 'anio'
+            {todoElAnio
               ? 'Nota oficial de cada competencia en cada periodo y la nota final del año.'
               : `Nota oficial de cada competencia${
                   periodo ? ` en el ${periodo.nombre}` : ' (nota final del año)'
@@ -147,13 +195,7 @@ export const DetalleSeccion = ({
             variant="pill"
             size="md"
             aria-label="Vista del detalle"
-            items={[
-              {
-                value: 'reporte',
-                label: periodo ? periodo.nombre : 'Nota final',
-              },
-              { value: 'anio', label: 'Todo el año' },
-            ]}
+            items={[...pestanas, { value: TODO_EL_ANIO, label: 'Todo el año' }]}
             value={vista}
             onValueChange={setVista}
           />
@@ -165,7 +207,7 @@ export const DetalleSeccion = ({
             <p className="py-8 text-center text-body-3 text-content-quartiary">
               No hay estudiantes matriculados en esta sección.
             </p>
-          ) : vista === 'anio' ? (
+          ) : todoElAnio ? (
             <TablaAnio
               notas={notas}
               competencias={competencias}
@@ -210,9 +252,9 @@ export const DetalleSeccion = ({
                         const suya = fila.competencias.find(
                           (x) => x.competenciaId === c.competenciaId,
                         );
-                        const nota = periodoId
+                        const nota = periodoElegido
                           ? suya?.periodos.find(
-                              (p) => p.periodoId === periodoId,
+                              (p) => p.periodoId === periodoElegido,
                             )
                           : suya?.notaFinal;
                         return (
@@ -238,6 +280,7 @@ export const DetalleSeccion = ({
       {estudiante && (
         <NotasEstudiante
           matriculaId={estudiante}
+          lector={lector}
           onCerrar={() => setEstudiante(null)}
         />
       )}

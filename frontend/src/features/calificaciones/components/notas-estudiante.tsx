@@ -7,7 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Tabs } from '@/components/ui/tabs';
 import { NotasApoderado } from '@/types/api';
 
-import { useNotasMatricula } from '../api/reportes';
+import { LectorNotas, useNotasMatricula } from '../api/reportes';
 
 import {
   ConductaPorPeriodo,
@@ -23,18 +23,20 @@ const periodoInicial = (notas: NotasApoderado) =>
   notas.periodos[0];
 
 /**
- * Notas de un estudiante para el Coordinador, desde el detalle de una sección: cada curso con los ítems que calificó
- * el docente en el periodo elegido, y la nota oficial de cada competencia en todos los periodos y la final. Es la misma
- * información que ve el apoderado (HU-69). Solo lectura: las notas las registra y modifica el docente.
+ * Notas de un estudiante para el Coordinador o el tutor, desde el detalle de una sección: cada curso con los ítems que
+ * calificó el docente en el periodo elegido, y la nota oficial de cada competencia en todos los periodos y la final.
+ * Es la misma información que ve el apoderado (HU-69). Solo lectura: las notas las registra y modifica el docente.
  */
 export const NotasEstudiante = ({
   matriculaId,
+  lector = 'coordinador',
   onCerrar,
 }: {
   matriculaId: string;
+  lector?: LectorNotas;
   onCerrar: () => void;
 }) => {
-  const { data: notas, isLoading } = useNotasMatricula(matriculaId);
+  const { data: notas, isLoading } = useNotasMatricula(matriculaId, lector);
   const [periodoId, setPeriodoId] = React.useState<string>();
   const titulo = React.useRef<HTMLDivElement>(null);
 
@@ -102,7 +104,10 @@ export const NotasEstudiante = ({
         <>
           <Leyenda vigesimal={notas.escala === 'VIGESIMAL'} />
           {periodo && <CursosDelPeriodo notas={notas} periodoId={periodo.id} />}
-          <NotasPorCompetencia notas={notas} paraCoordinador />
+          <NotasPorCompetencia
+            notas={notas}
+            paraCoordinador={lector === 'coordinador'}
+          />
           <ConductaPorPeriodo notas={notas} />
         </>
       )}

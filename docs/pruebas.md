@@ -15,9 +15,9 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
 | [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 661 | 515 | 1176 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
-| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 349 | 140 | 489 |
+| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 353 | 145 | 498 |
 | [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 232 | 241 |
-| **Total** | **1766** | **1311** | **3077** |
+| **Total** | **1770** | **1316** | **3086** |
 
 Cómo correrlas:
 
@@ -3704,7 +3704,7 @@ cd frontend && npm test
 
 ## Académico (calificaciones, catálogo, ambientes)
 
-349 pruebas de backend y 140 de frontend.
+353 pruebas de backend y 145 de frontend.
 
 ### Backend
 
@@ -3934,6 +3934,15 @@ cd frontend && npm test
 - En escala de letras cada curso vota con su peso
 - Con pesos incompletos no se calcula la nota de la competencia
 - El docente solo ve las competencias de su curso
+
+#### Notas tutor · integración (4)
+
+`backend/src/test/java/com/galiledu/academico/NotasTutorIT.java`
+
+- La tutora ve la nota oficial de cada competencia de los estudiantes de su sección
+- La tutora ve los ítems y descarga la libreta de un estudiante de su sección
+- La tutora no ve las notas de una sección ni de un estudiante que no están a su cargo
+- Solo el rol Tutor usa las notas de la sección a cargo
 
 #### Plan curricular · integración (20)
 
@@ -4218,6 +4227,16 @@ cd frontend && npm test
 - registra un ítem con criterio, tipo, competencia y peso
 - genera el consolidado desde su propio botón sin mostrar los controles de configuración
 - permite volver a calificar alumnos después de abrir el consolidado
+
+#### Calificaciones tutor (5)
+
+`frontend/src/features/calificaciones/components/__tests__/calificaciones-tutor.test.tsx`
+
+- el tutor ve la nota de cada estudiante de su sección en el último periodo que empezó
+- el tutor cambia de periodo y ve todo el año
+- el tutor ve los ítems que calificó cada docente a un estudiante
+- con dos secciones a cargo, el tutor elige cuál ver
+- sin una sección a cargo, avisa que no hay notas que mostrar
 
 #### Calificar alumnos (1)
 
