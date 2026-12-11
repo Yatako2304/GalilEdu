@@ -13,6 +13,24 @@ import { NivelLogro, PeriodoConducta, SeccionConducta } from '@/types/api';
 
 import { CalificacionesTutor } from '../calificaciones-tutor';
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const prepararDescarga = () => {
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL = vi.fn(() => 'blob:consolidado');
+      static revokeObjectURL = vi.fn();
+    },
+  );
+  return vi
+    .spyOn(HTMLAnchorElement.prototype, 'click')
+    .mockImplementation(() => {});
+};
+
 // HU-70: el tutor ve, sin poder cambiarlas, las notas de los estudiantes de su sección.
 
 const API = env.API_URL;
@@ -308,4 +326,123 @@ test('sin una sección a cargo, avisa que no hay notas que mostrar', async () =>
     await screen.findByText('No tienes una sección a cargo.'),
   ).toBeVisible();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Generar consolidado' }),
+  ).not.toBeInTheDocument();
+});
+
+test('el consolidado descarga el periodo seleccionado o todo el año en un único PDF de la sección', async () => {
+  preparar();
+  const descargar = prepararDescarga();
+  const peticiones: { seccion: string; periodo: string | null }[] = [];
+  server.use(
+    http.get(
+      `${API}/calificaciones/tutor/secciones/:id/consolidado/pdf`,
+      ({ params, request }) => {
+        peticiones.push({
+          seccion: params.id as string,
+          periodo: new URL(request.url).searchParams.get('periodoId'),
+        });
+        return new HttpResponse('%PDF-1.7', {
+          headers: { 'Content-Type': 'application/pdf' },
+        });
+      },
+    ),
+  );
+  await renderApp(<CalificacionesTutor />);
+  await screen.findByRole('table', { name: 'Notas por estudiante' });
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Generar consolidado' }),
+  );
+  await waitFor(() => expect(descargar).toHaveBeenCalledTimes(1));
+  await userEvent.click(screen.getByRole('tab', { name: 'I Bimestre' }));
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Generar consolidado' }),
+  );
+  await waitFor(() => expect(descargar).toHaveBeenCalledTimes(2));
+  await userEvent.click(screen.getByRole('tab', { name: 'Todo el año' }));
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Generar consolidado' }),
+  );
+  await waitFor(() => expect(descargar).toHaveBeenCalledTimes(3));
+  expect(peticiones).toEqual([
+    { seccion: 's-a', periodo: 'p2' },
+    { seccion: 's-a', periodo: 'p1' },
+    { seccion: 's-a', periodo: null },
+  ]);
+  expect(
+    descargar.mock.contexts.map(
+      (enlace) => (enlace as HTMLAnchorElement).download,
+    ),
+  ).toEqual([
+    'consolidado-seccion-periodo.pdf',
+    'consolidado-seccion-periodo.pdf',
+    'consolidado-seccion-anual.pdf',
+  ]);
+});
+
+test('el cotutor genera el consolidado de la sección que acaba de seleccionar', async () => {
+  preparar([seccion('s-a', 'A'), seccion('s-b', 'B', 'COTUTOR')]);
+  const descargar = prepararDescarga();
+  const peticiones: string[] = [];
+  server.use(
+    http.get(
+      `${API}/calificaciones/tutor/secciones/:id/consolidado/pdf`,
+      ({ params }) => {
+        peticiones.push(params.id as string);
+        return new HttpResponse('%PDF-1.7');
+      },
+    ),
+  );
+  await renderApp(<CalificacionesTutor />);
+  await screen.findByRole('table', { name: 'Notas por estudiante' });
+  await userEvent.selectOptions(
+    screen.getByLabelText('Sección'),
+    '1.° de secundaria B (cotutor)',
+  );
+  await screen.findByText(
+    '1.° de secundaria · Sección B · notas por estudiante',
+  );
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Generar consolidado' }),
+  );
+  await waitFor(() => expect(descargar).toHaveBeenCalledOnce());
+  expect(peticiones).toEqual(['s-b']);
+});
+
+test('si falla la descarga del consolidado, avisa y permite volver a intentarlo', async () => {
+  preparar();
+  server.use(
+    http.get(
+      `${API}/calificaciones/tutor/secciones/:id/consolidado/pdf`,
+      () => new HttpResponse(null, { status: 500 }),
+    ),
+  );
+  await renderApp(<CalificacionesTutor />);
+  await screen.findByRole('table', { name: 'Notas por estudiante' });
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Generar consolidado' }),
+  );
+  expect(
+    await screen.findByText('No se pudo generar el consolidado'),
+  ).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: 'Generar consolidado' }),
+  ).toBeEnabled();
+});
+
+test('una sección sin alumnos no permite generar el consolidado', async () => {
+  preparar();
+  server.use(
+    http.get(`${API}/calificaciones/tutor/secciones/:id/notas`, () => {
+      const datos = notasSeccion('s-a', 'A');
+      datos.notas.filas = [];
+      return HttpResponse.json(datos);
+    }),
+  );
+  await renderApp(<CalificacionesTutor />);
+  await screen.findByText('No hay estudiantes matriculados en esta sección.');
+  expect(
+    screen.getByRole('button', { name: 'Generar consolidado' }),
+  ).toBeDisabled();
 });

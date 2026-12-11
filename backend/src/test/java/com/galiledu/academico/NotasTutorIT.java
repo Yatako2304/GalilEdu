@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,68 @@ import com.galiledu.PruebaIntegracion;
 class NotasTutorIT extends PruebaIntegracion {
 	private static final String TUTORA = DOCENTE;
 	private static final String APODERADO = "U20260003";
+
+	@DisplayName("El consolidado del tutor incluye toda su sección y solo el periodo elegido")
+	@Test
+	void consolidaElPeriodoDeTodaLaSeccion() throws Exception {
+		// La tutoría da acceso aunque ya no dicte ninguno de los cursos de la sección.
+		jdbc.sql("DELETE FROM academico.docente_seccion WHERE seccion_id = ?::uuid AND docente_id = ?::uuid")
+				.params(datos.seccionA(), DatosNotasPrueba.MARIA_FERNANDEZ).update();
+		byte[] archivo = mvc.perform(conToken(get("/calificaciones/tutor/secciones/" + datos.seccionA()
+				+ "/consolidado/pdf").param("periodoId", datos.periodo(3)), token(TUTORA)))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+						.contentType("application/pdf"))
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+						.string("Content-Disposition",
+								org.hamcrest.Matchers.containsString("consolidado-seccion-periodo.pdf")))
+				.andReturn().getResponse().getContentAsByteArray();
+		try (var pdf = Loader.loadPDF(archivo)) {
+			String texto = new PDFTextStripper().getText(pdf).replaceAll("\\s+", " ");
+			assertThat(texto).contains("III Bimestre", "Ana Lucía", "Diego José", "Camila Sofía", "14/20",
+					"Pendiente", "Aritmética", "Geometría").doesNotContain("IV Bimestre", "Todo el año");
+		}
+	}
+
+	@DisplayName("El consolidado anual del cotutor incluye todos los periodos y la nota final")
+	@Test
+	void consolidaTodoElAnioParaElCotutor() throws Exception {
+		jdbc.sql("UPDATE configuracion.seccion SET cotutor_id = tutor_id, tutor_id = NULL WHERE id = ?::uuid")
+				.param(datos.seccionA()).update();
+		byte[] archivo = mvc.perform(conToken(get("/calificaciones/tutor/secciones/" + datos.seccionA()
+				+ "/consolidado/pdf"), token(TUTORA))).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsByteArray();
+		try (var pdf = Loader.loadPDF(archivo)) {
+			assertThat(new PDFTextStripper().getText(pdf).replaceAll("\\s+", " "))
+					.contains("Todo el año", "I Bimestre", "IV Bimestre", "Nota final", "Ana Lucía", "Camila Sofía");
+		}
+	}
+
+	@DisplayName("El consolidado rechaza periodos de otro año y secciones ajenas o inactivas")
+	@Test
+	void rechazaConsolidadosAjenos() throws Exception {
+		String ruta = "/calificaciones/tutor/secciones/" + datos.seccionA() + "/consolidado/pdf";
+		String tutora = token(TUTORA);
+		String ajeno = jdbc
+				.sql("SELECT id::text FROM configuracion.periodo_academico WHERE anio_escolar_id <> ?::uuid LIMIT 1")
+				.param(DatosNotasPrueba.ANIO_2026).query(String.class).single();
+		mvc.perform(conToken(get(ruta).param("periodoId", ajeno), tutora)).andExpect(status().isBadRequest());
+		mvc.perform(conToken(get(ruta).param("periodoId", "invalido"), tutora)).andExpect(status().isBadRequest());
+		mvc.perform(conToken(get("/calificaciones/tutor/secciones/" + UUID.randomUUID() + "/consolidado/pdf"), tutora))
+				.andExpect(status().isNotFound());
+		jdbc.sql("UPDATE configuracion.seccion SET estado = 'INACTIVA' WHERE id = ?::uuid")
+				.param(datos.seccionA()).update();
+		mvc.perform(conToken(get(ruta), tutora)).andExpect(status().isNotFound());
+	}
+
+	@DisplayName("Otros roles no pueden descargar el consolidado de la sección del tutor")
+	@Test
+	void otrosRolesNoDescarganConsolidado() throws Exception {
+		String ruta = "/calificaciones/tutor/secciones/" + datos.seccionA() + "/consolidado/pdf";
+		for (String usuario : new String[]{ADMIN, COORDINADOR, PERSONAL_ADMINISTRATIVO, APODERADO}) {
+			mvc.perform(conToken(get(ruta), token(usuario))).andExpect(status().isForbidden());
+		}
+	}
 
 	@Autowired
 	private JdbcClient jdbc;

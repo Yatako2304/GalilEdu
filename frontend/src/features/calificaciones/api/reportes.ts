@@ -166,6 +166,24 @@ export const descargarLibretaMatricula = async (
   descargarBlob(contenido, 'libreta-notas.pdf');
 };
 
+/** Consolida la sección del tutor. Sin periodoId, incluye todos los periodos y la nota final. */
+export const descargarConsolidadoSeccion = async (
+  seccionId: string,
+  periodoId?: string,
+) => {
+  const contenido = (await api.get(
+    `/calificaciones/tutor/secciones/${seccionId}/consolidado/pdf`,
+    {
+      params: sinVacios({ periodoId }),
+      responseType: 'blob',
+    },
+  )) as Blob;
+  descargarBlob(
+    contenido,
+    `consolidado-seccion-${periodoId ? 'periodo' : 'anual'}.pdf`,
+  );
+};
+
 // HU-69 · Consulta de notas por el apoderado: solo sus hijos matriculados.
 const apoderado = '/calificaciones/apoderado';
 

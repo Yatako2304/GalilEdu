@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.galiledu.academico.aplicacion.DtosReportesNotas.NotasApoderado;
 import com.galiledu.academico.aplicacion.DtosReportesNotas.NotasSeccion;
+import com.galiledu.academico.infraestructura.ArchivoConsolidadoSeccion;
 import com.galiledu.academico.infraestructura.RepositorioConducta;
 import com.galiledu.academico.infraestructura.RepositorioReportesNotas;
 import com.galiledu.academico.infraestructura.RepositorioReportesNotas.MatriculaHijoFila;
@@ -38,6 +39,16 @@ public class ServicioNotasTutor {
 	public NotasSeccion notasSeccion(UUID usuarioId, UUID seccionId) {
 		exigirSeccion(usuarioId, seccionId);
 		return reportes.notasSeccion(seccionId);
+	}
+
+	/** Un consolidado de toda la sección: el periodo elegido o todos los periodos y la nota final. */
+	@Transactional(readOnly = true)
+	public byte[] consolidado(UUID usuarioId, UUID seccionId, UUID periodoId) {
+		NotasSeccion seccion = notasSeccion(usuarioId, seccionId);
+		if (periodoId != null && seccion.notas().periodos().stream().noneMatch(p -> p.id().equals(periodoId))) {
+			throw ExcepcionNegocio.invalido("El periodo no pertenece al año escolar de esta sección.");
+		}
+		return ArchivoConsolidadoSeccion.pdf(seccion, periodoId);
 	}
 
 	/** Las notas de un estudiante de su sección, con los ítems que calificó cada docente. */
