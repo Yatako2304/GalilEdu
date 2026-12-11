@@ -2,7 +2,7 @@
 
 - **HU:** HU-57, HU-59, HU-60 y HU-62 (Docente) · HU-63 (reporte del Coordinador) y HU-64 (reporte institucional del Personal administrativo y el Coordinador) · HU-69 (Apoderado) · HU-70 (conducta, Tutor)
 - **Estado:** ✅ HU-57, HU-59 y HU-62 terminadas y verificadas · 🚧 HU-60, HU-63, HU-64 y HU-69 con backend, frontend y pruebas; falta revisión del equipo y confirmar criterios con el PO · 🚧 HU-70: la nota de conducta y las notas de la sección del tutor con backend, frontend y pruebas; falta revisarlas contra Figma `476:12624`
-- **Última actualización:** 2026-12-09
+- **Última actualización:** 2026-12-10
 
 ## Alcance
 
@@ -20,6 +20,8 @@ Aunque los frames revisados muestran «Personal administrativo» o «Administrad
 La escala, la regla de cálculo y la consolidación no se eligen en esta pantalla. Se leen de `configuracion.anio_escolar`, según la [decisión de parámetros de evaluación por año](../decisiones/2026-11-04-josezavaleta-parametros-evaluacion-por-anio.md).
 
 En **Calificar alumnos**, el docente selecciona únicamente el **Ítem de evaluación** entre todos los del periodo. La nota se registra una sola vez por estudiante e ítem y se reutiliza en sus competencias con los pesos configurados. No se solicita elegir una competencia para calificar, según el ajuste pedido por josezavaleta; véase la [decisión de calificación por ítem](../decisiones/2026-11-06-josezavaleta-calificar-solo-por-item.md).
+
+En **Tutor → Calificaciones**, el botón **Generar consolidado** descarga un único PDF de toda la sección usando la pestaña seleccionada: las notas oficiales de ese periodo, o todos los periodos y la nota final con **Todo el año**. Incluye los estudiantes matriculados, competencias, cursos que aportan a ellas, notas y niveles de logro; conserva los pendientes y pagina las filas y columnas. El tutor y el cotutor tienen el mismo acceso, limitado a sus secciones activas del año activo. La nota oficial sigue siendo por competencia; no se inventa un promedio general entre competencias. Véase la [decisión del consolidado de la sección](../decisiones/2026-12-10-josezavaleta-consolidado-seccion-tutor.md).
 
 ## Historias de usuario
 
@@ -192,6 +194,7 @@ Notas de la sección del tutor (HU-70, prefijo `/api/calificaciones/tutor`, rol 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | GET | `/secciones/{seccionId}/notas` | Lo mismo que `/reportes/secciones/{seccionId}/notas` del Coordinador. 404 «No eres tutor ni cotutor de esta sección.» |
+| GET | `/secciones/{seccionId}/consolidado/pdf?periodoId=` | PDF con todos los estudiantes y notas oficiales del periodo; sin `periodoId`, todos los periodos y la nota final. 400 si el periodo no pertenece al año de la sección; 404 para una sección ajena o inactiva o un año no activo. Mismos permisos para tutor y cotutor. |
 | GET | `/matriculas/{matriculaId}/notas` y `/matriculas/{matriculaId}/libreta` | Las notas del estudiante con sus ítems (la forma de la consulta del apoderado) y su libreta en PDF. 404 «El estudiante no es de una sección a tu cargo.» |
 
 Cada periodo de la consulta del apoderado y de `/reportes/matriculas/{matriculaId}/notas` trae `conducta` (nivel o `null`). La libreta en PDF agrega al final la fila «Conducta (la registra el tutor)».
@@ -203,6 +206,8 @@ Las columnas del consolidado múltiple incluyen `competenciaId`, `competencia` y
 En las solicitudes de alta y edición, `competencias[].pesoPorcentaje` es obligatorio solo con `PROMEDIO_PONDERADO`; para las demás reglas puede omitirse. En la respuesta puede ser `null`. Los clientes deben decidir si muestran porcentajes a partir de la regla del año, no de la presencia de un peso histórico.
 
 ## Código y pruebas
+
+- Consolidado de la sección del tutor: `ArchivoConsolidadoSeccion`, `ServicioNotasTutor` y `CalificacionTutorController`; pruebas `ArchivoConsolidadoSeccionTests`, `NotasTutorIT` y `components/__tests__/calificaciones-tutor.test.tsx`. Verifican el periodo o año seleccionado, todas las filas y competencias, pendientes, escalas, paginación y acceso limitado a la tutoría. El catálogo `docs/pruebas.md` se regenera con el script del repositorio.
 
 - Backend: `backend/src/main/java/com/galiledu/academico/` (`ServicioCalificaciones`, `ServicioNotasCompetencia`, `dominio/CalculoNotas`, `RepositorioCalificaciones`, `RepositorioPesosPlan`, `CalificacionController`, `ArchivoReporteCalificaciones` y DTO).
 - Pruebas de la nota de la competencia: `dominio/CalculoNotasTests.java` (reglas, sin BD), `NotaCompetenciaIT.java` (API y pesos) y `components/__tests__/reporte-calificaciones.test.tsx` (tarjeta del docente).

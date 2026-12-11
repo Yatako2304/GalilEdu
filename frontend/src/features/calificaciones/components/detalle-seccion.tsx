@@ -19,6 +19,7 @@ import { NotaResultado, NotasCompetencias } from '@/types/api';
 import { cn } from '@/utils/cn';
 
 import {
+  descargarConsolidadoSeccion,
   descargarLibretaMatricula,
   LectorNotas,
   useNotasSeccion,
@@ -76,6 +77,7 @@ export const DetalleSeccion = ({
   const { data, isLoading } = useNotasSeccion(seccionId, lector);
   const { addNotification } = useNotifications();
   const [descargando, setDescargando] = React.useState<string>();
+  const [generando, setGenerando] = React.useState(false);
   const [vista, setVista] = React.useState(() =>
     periodos ? periodoInicial(periodos) : DEL_REPORTE,
   );
@@ -116,6 +118,23 @@ export const DetalleSeccion = ({
       (c) => !competenciaIds || competenciaIds.includes(c.competenciaId),
     ) ?? [];
   const vigesimal = notas?.escala === 'VIGESIMAL';
+
+  const generarConsolidado = async () => {
+    setGenerando(true);
+    try {
+      await descargarConsolidadoSeccion(
+        seccionId,
+        todoElAnio ? undefined : periodoElegido || undefined,
+      );
+    } catch {
+      addNotification({
+        type: 'error',
+        title: 'No se pudo generar el consolidado',
+      });
+    } finally {
+      setGenerando(false);
+    }
+  };
 
   const pestanas = periodos
     ? periodos.map((p) => ({
@@ -163,15 +182,34 @@ export const DetalleSeccion = ({
     <div ref={inicio} className="scroll-mt-4 space-y-6">
       <Card>
         <CardHeader
+          className="flex-col items-stretch sm:flex-row sm:items-center"
           action={
-            onCerrar && (
+            lector === 'tutor' ? (
               <Button
-                variant="ghost"
                 size="sm"
-                icon={<X className="size-4" />}
-                aria-label="Cerrar el detalle de la sección"
-                onClick={onCerrar}
-              />
+                icon={<FileDown className="size-4" />}
+                isLoading={generando}
+                disabled={
+                  isLoading ||
+                  !notas?.filas.length ||
+                  !competencias.length ||
+                  generando ||
+                  (!todoElAnio && !periodo)
+                }
+                onClick={generarConsolidado}
+              >
+                Generar consolidado
+              </Button>
+            ) : (
+              onCerrar && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-4" />}
+                  aria-label="Cerrar el detalle de la sección"
+                  onClick={onCerrar}
+                />
+              )
             )
           }
         >

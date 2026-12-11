@@ -15,9 +15,9 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Horarios y reservas de ambientes](#horarios-y-reservas-de-ambientes) | 307 | 164 | 471 |
 | [Configuración (año escolar, periodos, secciones, tarifario)](#configuración-año-escolar-periodos-secciones-tarifario) | 661 | 515 | 1176 |
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
-| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 353 | 145 | 498 |
+| [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 361 | 149 | 510 |
 | [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 232 | 241 |
-| **Total** | **1770** | **1316** | **3086** |
+| **Total** | **1778** | **1320** | **3098** |
 
 Cómo correrlas:
 
@@ -3704,7 +3704,7 @@ cd frontend && npm test
 
 ## Académico (calificaciones, catálogo, ambientes)
 
-353 pruebas de backend y 145 de frontend.
+361 pruebas de backend y 149 de frontend.
 
 ### Backend
 
@@ -3791,6 +3791,15 @@ cd frontend && npm test
 - La base rechaza un código repetido con la restricción del código
 - Guardar no escribe en la base hasta el flush
 - Memoria transacción y confirmado
+
+#### Archivo consolidado sección · unitaria (4)
+
+`backend/src/test/java/com/galiledu/academico/ArchivoConsolidadoSeccionTests.java`
+
+- El PDF de un periodo incluye todos los alumnos, sus competencias, cursos y notas sin omitir el cero
+- El PDF anual pagina alumnos y competencias y conserva las notas pendientes
+- La escala cualitativa conserva sus letras y no agrega notas sobre veinte
+- Una sección sin alumnos ni competencias genera un PDF válido con su aviso
 
 #### Archivo reporte calificaciones · unitaria (5)
 
@@ -3935,10 +3944,14 @@ cd frontend && npm test
 - Con pesos incompletos no se calcula la nota de la competencia
 - El docente solo ve las competencias de su curso
 
-#### Notas tutor · integración (4)
+#### Notas tutor · integración (8)
 
 `backend/src/test/java/com/galiledu/academico/NotasTutorIT.java`
 
+- El consolidado del tutor incluye toda su sección y solo el periodo elegido
+- El consolidado anual del cotutor incluye todos los periodos y la nota final
+- El consolidado rechaza periodos de otro año y secciones ajenas o inactivas
+- Otros roles no pueden descargar el consolidado de la sección del tutor
 - La tutora ve la nota oficial de cada competencia de los estudiantes de su sección
 - La tutora ve los ítems y descarga la libreta de un estudiante de su sección
 - La tutora no ve las notas de una sección ni de un estudiante que no están a su cargo
@@ -4228,7 +4241,7 @@ cd frontend && npm test
 - genera el consolidado desde su propio botón sin mostrar los controles de configuración
 - permite volver a calificar alumnos después de abrir el consolidado
 
-#### Calificaciones tutor (5)
+#### Calificaciones tutor (9)
 
 `frontend/src/features/calificaciones/components/__tests__/calificaciones-tutor.test.tsx`
 
@@ -4237,6 +4250,10 @@ cd frontend && npm test
 - el tutor ve los ítems que calificó cada docente a un estudiante
 - con dos secciones a cargo, el tutor elige cuál ver
 - sin una sección a cargo, avisa que no hay notas que mostrar
+- el consolidado descarga el periodo seleccionado o todo el año en un único PDF de la sección
+- el cotutor genera el consolidado de la sección que acaba de seleccionar
+- si falla la descarga del consolidado, avisa y permite volver a intentarlo
+- una sección sin alumnos no permite generar el consolidado
 
 #### Calificar alumnos (1)
 
