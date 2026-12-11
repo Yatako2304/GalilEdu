@@ -435,7 +435,9 @@ public class ServicioEstudiantes {
 			}
 			return cb.and(condiciones.toArray(Predicate[]::new));
 		};
-		var orden = Sort.by("creadoEn").descending();
+		// El id desempata: con varios estudiantes creados en el mismo instante (carga masiva o un script),
+		// ordenar solo por fecha deja el orden indefinido y un mismo estudiante se repite entre páginas.
+		var orden = Sort.by("creadoEn").descending().and(Sort.by("id"));
 		var resultado = estudiantes.findAll(filtro,
 				PageRequest.of(Math.max(0, pagina - 1), Math.clamp(tamano, 1, 100), orden));
 		return Pagina.de(resultado, ServicioEstudiantes::resumen);

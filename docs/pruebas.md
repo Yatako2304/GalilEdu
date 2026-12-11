@@ -8,7 +8,7 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 
 | Funcionalidad | Backend | Frontend | Total |
 |---|---:|---:|---:|
-| [Estudiantes (inscripción, edición, estado)](#estudiantes-inscripción-edición-estado) | 47 | 81 | 128 |
+| [Estudiantes (inscripción, edición, estado)](#estudiantes-inscripción-edición-estado) | 49 | 81 | 130 |
 | [Usuarios y acceso (login, Google, contraseñas, carga masiva)](#usuarios-y-acceso-login-google-contraseñas-carga-masiva) | 110 | 49 | 159 |
 | [Matrícula](#matrícula) | 125 | 62 | 187 |
 | [Pagos y descuentos](#pagos-y-descuentos) | 103 | 53 | 156 |
@@ -17,7 +17,7 @@ Cada funcionalidad tiene pruebas en el **backend** (Java: de integración contra
 | [Asistencia (registro, justificaciones, reportes)](#asistencia-registro-justificaciones-reportes) | 55 | 15 | 70 |
 | [Académico (calificaciones, catálogo, ambientes)](#académico-calificaciones-catálogo-ambientes) | 361 | 149 | 510 |
 | [Base común (rutas, componentes, utilidades)](#base-común-rutas-componentes-utilidades) | 9 | 232 | 241 |
-| **Total** | **1778** | **1320** | **3098** |
+| **Total** | **1780** | **1320** | **3100** |
 
 Cómo correrlas:
 
@@ -30,7 +30,7 @@ cd frontend && npm test
 
 ## Estudiantes (inscripción, edición, estado)
 
-47 pruebas de backend y 81 de frontend.
+49 pruebas de backend y 81 de frontend.
 
 ### Backend
 
@@ -95,6 +95,13 @@ cd frontend && npm test
 - El familiar debe ser mayor de edad
 - El fallecido también debe ser mayor de edad
 - Con motivo otro la observación es obligatoria
+
+#### Listado estudiantes · integración (2)
+
+`backend/src/test/java/com/galiledu/estudiantes/ListadoEstudiantesIT.java`
+
+- El listado ordena por fecha de creación y desempata por id para que el orden no cambie entre páginas
+- Con estudiantes creados en el mismo instante, ninguno se repite ni se pierde entre páginas
 
 ### Frontend
 
